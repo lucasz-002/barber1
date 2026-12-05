@@ -1,98 +1,565 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRef } from "react";
+import {
+  ImageBackground,
+  LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+const GOLD = "#C8A45D";
+const DARK = "#0B0B0B";
+const CARD = "#171717";
+const LIGHT = "#F3EFE7";
 
 export default function HomeScreen() {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 850;
+
+  const scrollRef = useRef<ScrollView>(null);
+  const positions = useRef<Record<string, number>>({});
+
+  const registerSection = (id: string) => (event: LayoutChangeEvent) => {
+    positions.current[id] = event.nativeEvent.layout.y;
+  };
+
+  const goTo = (id: string) => {
+    scrollRef.current?.scrollTo({
+      y: positions.current[id] ?? 0,
+      animated: true,
+    });
+  };
+
+  const services = [
+    {
+      number: "01",
+      title: "Barbearia",
+      description:
+        "Cortes, barba, acabamento e cuidados para valorizar seu estilo.",
+      items: ["Corte masculino", "Barba", "Acabamento"],
+    },
+    {
+      number: "02",
+      title: "Manicure & Pedicure",
+      description: "Cuidados e serviços especializados para mãos e pés.",
+      items: ["Manicure", "Pedicure", "Esmaltação"],
+    },
+    {
+      number: "03",
+      title: "Bebidas",
+      description:
+        "Uma seleção de bebidas para deixar sua experiência ainda melhor.",
+      items: ["Energéticos", "Refrigerantes", "Água"],
+    },
+  ];
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <View style={styles.container}>
+      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false}>
+        {/* CABEÇALHO */}
+        <View style={[styles.header, isWide && styles.headerWide]}>
+          <Pressable onPress={() => goTo("inicio")}>
+            <Text style={styles.logo}>
+              BARBER<Text style={styles.logoDot}>.</Text>
+            </Text>
+          </Pressable>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+          <View style={styles.nav}>
+            <Pressable onPress={() => goTo("inicio")}>
+              <Text style={styles.navText}>Início</Text>
+            </Pressable>
+            <Pressable onPress={() => goTo("servicos")}>
+              <Text style={styles.navText}>Serviços</Text>
+            </Pressable>
+            <Pressable onPress={() => goTo("equipe")}>
+              <Text style={styles.navText}>Nossa equipe</Text>
+            </Pressable>
+            <Pressable onPress={() => goTo("contato")}>
+              <Text style={styles.navText}>Contato</Text>
+            </Pressable>
+          </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+          <Pressable
+            style={styles.headerButton}
+            onPress={() => goTo("contato")}
+          >
+            <Text style={styles.headerButtonText}>AGENDAR HORÁRIO</Text>
+          </Pressable>
+        </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        {/* HERO */}
+        <View style={styles.hero} onLayout={registerSection("inicio")}>
+          <ImageBackground
+            source={{
+              uri: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1800",
+            }}
+            resizeMode="cover"
+            style={styles.heroImage}
+          >
+            <View style={styles.heroOverlay} />
+
+            <View style={styles.heroContent}>
+              <Text style={styles.eyebrow}>ESTILO • CUIDADO • EXPERIÊNCIA</Text>
+
+              <Text style={styles.heroTitle}>
+                Mais que um corte.{" \n"}
+                <Text style={styles.goldText}>Uma experiência.</Text>
+              </Text>
+
+              <Text style={styles.heroDescription}>
+                Seu estilo merece atenção aos detalhes. Descubra um espaço
+                pensado para você.
+              </Text>
+
+              <Pressable
+                style={styles.primaryButton}
+                onPress={() => goTo("servicos")}
+              >
+                <Text style={styles.primaryButtonText}>
+                  CONHEÇA NOSSOS SERVIÇOS
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.heroFooter}>
+              <Text style={styles.heroFooterText}>
+                SUA EXPERIÊNCIA COMEÇA AQUI
+              </Text>
+              <Text style={styles.heroFooterText}>01 / 03</Text>
+            </View>
+          </ImageBackground>
+        </View>
+
+        {/* INTRODUÇÃO */}
+        <View style={styles.intro}>
+          <Text style={styles.eyebrow}>BEM-VINDO AO BARBER.</Text>
+          <Text style={styles.introTitle}>Cuidado em cada detalhe.</Text>
+          <Text style={styles.introDescription}>
+            Reunimos diferentes serviços em um só lugar, com profissionais
+            preparados para oferecer qualidade, conforto e atenção em cada
+            atendimento.
+          </Text>
+        </View>
+
+        {/* SERVIÇOS */}
+        <View style={styles.section} onLayout={registerSection("servicos")}>
+          <View style={styles.sectionHeading}>
+            <View>
+              <Text style={styles.eyebrow}>O QUE OFERECEMOS</Text>
+              <Text style={styles.sectionTitle}>Nossos serviços</Text>
+            </View>
+            <Text style={styles.sectionNumber}>01 — 03</Text>
+          </View>
+
+          <View style={styles.cards}>
+            {services.map((service) => (
+              <View
+                key={service.number}
+                style={[
+                  styles.serviceCard,
+                  { width: isWide ? "31.5%" : width >= 600 ? "48%" : "100%" },
+                ]}
+              >
+                <Text style={styles.cardNumber}>{service.number}</Text>
+                <View style={styles.cardLine} />
+                <Text style={styles.cardTitle}>{service.title}</Text>
+                <Text style={styles.cardDescription}>
+                  {service.description}
+                </Text>
+
+                <View style={styles.itemList}>
+                  {service.items.map((item) => (
+                    <Text key={item} style={styles.serviceItem}>
+                      — {item}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* EQUIPE */}
+        <View style={styles.teamSection} onLayout={registerSection("equipe")}>
+          <Text style={styles.eyebrow}>QUEM CUIDA DE VOCÊ</Text>
+          <Text style={styles.sectionTitle}>Nossa equipe</Text>
+          <Text style={styles.teamDescription}>
+            Profissionais especializados em cada área, preparados para oferecer
+            um atendimento de qualidade.
+          </Text>
+
+          <View style={[styles.teamCards, isWide && styles.teamCardsWide]}>
+            <View style={styles.teamCard}>
+              <Text style={styles.teamInitial}>B.</Text>
+              <Text style={styles.teamRole}>BARBEIROS</Text>
+              <Text style={styles.teamText}>
+                Especialistas em cortes e cuidados masculinos.
+              </Text>
+            </View>
+
+            <View style={styles.teamCard}>
+              <Text style={styles.teamInitial}>M.</Text>
+              <Text style={styles.teamRole}>MANICURES</Text>
+              <Text style={styles.teamText}>
+                Profissionais dedicadas ao cuidado das mãos e dos pés.
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* CONTATO / AGENDAMENTO */}
+        <View
+          style={styles.contactSection}
+          onLayout={registerSection("contato")}
+        >
+          <Text style={styles.eyebrow}>SEU MOMENTO</Text>
+          <Text style={styles.contactTitle}>
+            Pronto para sua próxima experiência?
+          </Text>
+          <Text style={styles.contactDescription}>
+            Em breve, você poderá escolher seu serviço e profissional e realizar
+            seu agendamento diretamente pelo site.
+          </Text>
+
+          <View style={styles.contactButton}>
+            <Text style={styles.contactButtonText}>
+              AGENDAMENTO ONLINE EM BREVE
+            </Text>
+          </View>
+        </View>
+
+        {/* RODAPÉ */}
+        <View style={styles.footer}>
+          <Text style={styles.logo}>
+            BARBER<Text style={styles.logoDot}>.</Text>
+          </Text>
+          <Text style={styles.footerText}>
+            Cuidado, qualidade e estilo em um só lugar.
+          </Text>
+          <View style={styles.footerLine} />
+          <Text style={styles.copyright}>
+            © {new Date().getFullYear()} BARBER. Todos os direitos reservados.
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    backgroundColor: DARK,
   },
-  safeArea: {
+
+  header: {
+    minHeight: 82,
+    paddingHorizontal: 24,
+    paddingVertical: 18,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 20,
+    backgroundColor: DARK,
+    zIndex: 2,
+  },
+  headerWide: {
+    paddingHorizontal: "7%",
+  },
+  logo: {
+    color: LIGHT,
+    fontSize: 25,
+    fontWeight: "900",
+    letterSpacing: 3,
+  },
+  logoDot: {
+    color: GOLD,
+  },
+  nav: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 24,
+    alignItems: "center",
+  },
+  navText: {
+    color: "#D0CCC4",
+    fontSize: 13,
+  },
+  headerButton: {
+    borderWidth: 1,
+    borderColor: GOLD,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+  },
+  headerButtonText: {
+    color: GOLD,
+    fontSize: 10,
+    fontWeight: "bold",
+    letterSpacing: 1,
+  },
+
+  hero: {
+    minHeight: 570,
+    backgroundColor: "#202020",
+  },
+  heroImage: {
+    minHeight: 570,
+    justifyContent: "center",
+    paddingHorizontal: "8%",
+    paddingVertical: 90,
+  },
+  heroOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.62)",
+  },
+  heroContent: {
+    maxWidth: 680,
+  },
+  eyebrow: {
+    color: GOLD,
+    fontSize: 11,
+    fontWeight: "bold",
+    letterSpacing: 3,
+    marginBottom: 18,
+  },
+  heroTitle: {
+    color: LIGHT,
+    fontSize: 52,
+    lineHeight: 62,
+    fontWeight: "800",
+    letterSpacing: -1,
+  },
+  goldText: {
+    color: GOLD,
+  },
+  heroDescription: {
+    color: "#DDD8CE",
+    fontSize: 16,
+    lineHeight: 27,
+    maxWidth: 460,
+    marginTop: 22,
+    marginBottom: 30,
+  },
+  primaryButton: {
+    backgroundColor: GOLD,
+    paddingHorizontal: 24,
+    paddingVertical: 17,
+    alignSelf: "flex-start",
+  },
+  primaryButtonText: {
+    color: DARK,
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  heroFooter: {
+    position: "absolute",
+    bottom: 24,
+    left: "8%",
+    right: "8%",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  heroFooterText: {
+    color: "#D8D2C7",
+    fontSize: 9,
+    letterSpacing: 2,
+  },
+
+  intro: {
+    paddingHorizontal: 24,
+    paddingVertical: 90,
+    alignItems: "center",
+    backgroundColor: "#111111",
+  },
+  introTitle: {
+    color: LIGHT,
+    fontSize: 34,
+    fontWeight: "700",
+    textAlign: "center",
+    marginBottom: 18,
+  },
+  introDescription: {
+    color: "#AAA49A",
+    maxWidth: 620,
+    textAlign: "center",
+    fontSize: 15,
+    lineHeight: 27,
+  },
+
+  section: {
+    paddingHorizontal: "7%",
+    paddingVertical: 85,
+    backgroundColor: DARK,
+  },
+  sectionHeading: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+    marginBottom: 35,
+    flexWrap: "wrap",
+    gap: 15,
+  },
+  sectionTitle: {
+    color: LIGHT,
+    fontSize: 36,
+    fontWeight: "700",
+  },
+  sectionNumber: {
+    color: "#77716A",
+    fontSize: 12,
+    letterSpacing: 2,
+  },
+  cards: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 18,
+  },
+  serviceCard: {
+    backgroundColor: CARD,
+    borderWidth: 1,
+    borderColor: "#292929",
+    padding: 27,
+    minHeight: 290,
+  },
+  cardNumber: {
+    color: GOLD,
+    fontSize: 13,
+    letterSpacing: 2,
+  },
+  cardLine: {
+    height: 1,
+    width: 42,
+    backgroundColor: GOLD,
+    marginTop: 22,
+    marginBottom: 24,
+  },
+  cardTitle: {
+    color: LIGHT,
+    fontSize: 23,
+    fontWeight: "700",
+    marginBottom: 12,
+  },
+  cardDescription: {
+    color: "#AAA49A",
+    fontSize: 13,
+    lineHeight: 22,
+  },
+  itemList: {
+    marginTop: 22,
+    gap: 9,
+  },
+  serviceItem: {
+    color: "#D3CFC7",
+    fontSize: 12,
+  },
+
+  teamSection: {
+    paddingHorizontal: "7%",
+    paddingVertical: 85,
+    backgroundColor: "#151515",
+  },
+  teamDescription: {
+    color: "#AAA49A",
+    fontSize: 14,
+    lineHeight: 24,
+    maxWidth: 520,
+    marginTop: 12,
+    marginBottom: 32,
+  },
+  teamCards: {
+    gap: 16,
+  },
+  teamCardsWide: {
+    flexDirection: "row",
+  },
+  teamCard: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    minHeight: 190,
+    backgroundColor: "#202020",
+    padding: 28,
+    borderWidth: 1,
+    borderColor: "#33302A",
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  teamInitial: {
+    color: GOLD,
+    fontSize: 34,
+    fontWeight: "bold",
+    marginBottom: 18,
   },
-  title: {
-    textAlign: 'center',
+  teamRole: {
+    color: LIGHT,
+    fontSize: 13,
+    fontWeight: "bold",
+    letterSpacing: 2,
+    marginBottom: 10,
   },
-  code: {
-    textTransform: 'uppercase',
+  teamText: {
+    color: "#AAA49A",
+    fontSize: 13,
+    lineHeight: 22,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+
+  contactSection: {
+    paddingHorizontal: 24,
+    paddingVertical: 100,
+    alignItems: "center",
+    backgroundColor: "#211D16",
+  },
+  contactTitle: {
+    color: LIGHT,
+    fontSize: 36,
+    fontWeight: "700",
+    textAlign: "center",
+    maxWidth: 650,
+  },
+  contactDescription: {
+    color: "#C4BDB0",
+    textAlign: "center",
+    maxWidth: 560,
+    fontSize: 14,
+    lineHeight: 25,
+    marginTop: 18,
+    marginBottom: 28,
+  },
+  contactButton: {
+    borderWidth: 1,
+    borderColor: GOLD,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+  },
+  contactButtonText: {
+    color: GOLD,
+    fontSize: 11,
+    fontWeight: "bold",
+    letterSpacing: 1,
+  },
+
+  footer: {
+    backgroundColor: "#080808",
+    paddingHorizontal: 24,
+    paddingVertical: 42,
+    alignItems: "center",
+  },
+  footerText: {
+    color: "#99938A",
+    fontSize: 12,
+    marginTop: 12,
+  },
+  footerLine: {
+    height: 1,
+    backgroundColor: "#292929",
+    width: "100%",
+    maxWidth: 900,
+    marginVertical: 28,
+  },
+  copyright: {
+    color: "#77716A",
+    fontSize: 10,
+    textAlign: "center",
   },
 });
