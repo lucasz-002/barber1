@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { router } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ImageBackground,
   LayoutChangeEvent,
@@ -17,7 +18,14 @@ const LIGHT = "#F3EFE7";
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 850;
+
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isWide = mounted && width >= 850;
 
   const scrollRef = useRef<ScrollView>(null);
   const positions = useRef<Record<string, number>>({});
@@ -71,13 +79,30 @@ export default function HomeScreen() {
             <Pressable onPress={() => goTo("inicio")}>
               <Text style={styles.navText}>Início</Text>
             </Pressable>
-            <Pressable onPress={() => goTo("servicos")}>
+            <Pressable onPress={() => router.push('/servicos')}>
               <Text style={styles.navText}>Serviços</Text>
             </Pressable>
             <Pressable onPress={() => goTo("equipe")}>
               <Text style={styles.navText}>Nossa equipe</Text>
             </Pressable>
             <Pressable onPress={() => goTo("contato")}>
+              <Text style={styles.navText}>Contato</Text>
+            </Pressable>
+          </View>
+          <View style={styles.nav}>
+            <Pressable onPress={() => goTo('inicio')}>
+              <Text style={styles.navText}>Início</Text>
+            </Pressable>
+
+            <Pressable onPress={() => router.push('/servicos')}>
+              <Text style={styles.navText}>Serviços</Text>
+            </Pressable>
+
+            <Pressable onPress={() => goTo('equipe')}>
+              <Text style={styles.navText}>Nossa equipe</Text>
+            </Pressable>
+
+            <Pressable onPress={() => goTo('contato')}>
               <Text style={styles.navText}>Contato</Text>
             </Pressable>
           </View>
@@ -116,7 +141,7 @@ export default function HomeScreen() {
 
               <Pressable
                 style={styles.primaryButton}
-                onPress={() => goTo("servicos")}
+                onPress={() => router.push('/servicos')}
               >
                 <Text style={styles.primaryButtonText}>
                   CONHEÇA NOSSOS SERVIÇOS
@@ -160,7 +185,7 @@ export default function HomeScreen() {
                 key={service.number}
                 style={[
                   styles.serviceCard,
-                  { width: isWide ? "31.5%" : width >= 600 ? "48%" : "100%" },
+                  {width: !mounted ? '100%' : width >= 850 ? '31.5%' : width >= 600 ? '48%' : '100%',},
                 ]}
               >
                 <Text style={styles.cardNumber}>{service.number}</Text>
