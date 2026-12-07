@@ -71,7 +71,11 @@ export default function ServicesScreen() {
       <View style={[styles.cards, wide && styles.cardsWide]}>
         {categories.map((category) => (
           <Link key={category.number} href={category.href} asChild>
-            <Pressable style={[styles.card, wide && styles.cardWide]}>
+            <Pressable
+              style={StyleSheet.flatten([
+                styles.card,
+              wide && styles.cardWide,
+            ])}>
               <ImageBackground
                 source={{ uri: category.image }}
                 style={styles.image}
