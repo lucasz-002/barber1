@@ -1,4 +1,3 @@
-
 import ServiceCategoryPage from '../../components/service-category-page';
 
 export default function BarbeariaScreen() {
