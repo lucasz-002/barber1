@@ -1,6 +1,9 @@
 
-import React from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+
 import {
+  ActivityIndicator,
   ImageBackground,
   ScrollView,
   StyleSheet,
@@ -9,54 +12,115 @@ import {
   Pressable,
   useWindowDimensions,
 } from 'react-native';
-import { router } from 'expo-router';
+
+import ProfessionalCard from '@/components/professional-card';
+
+import {
+  getPublicProfessionals,
+} from '@/services/team-api';
+
+import type {
+  PublicProfessional,
+  PublicProfessionalCategory,
+} from '@/types/professional';
 
 const GOLD = '#C8A45D';
 const BACKGROUND = '#0B0B0B';
 const CARD = '#171717';
-
-const professionals = [
-  {
-    id: '1',
-    name: 'Profissional 01',
-    role: 'Barbeiro',
-    specialty: 'Cortes masculinos e barba',
-    image:
-      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800',
-    category: 'barbeiro',
-  },
-  {
-    id: '2',
-    name: 'Profissional 02',
-    role: 'Barbeiro',
-    specialty: 'Cortes e acabamento',
-    image:
-      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=800',
-    category: 'barbeiro',
-  },
-  {
-    id: '3',
-    name: 'Profissional 03',
-    role: 'Manicure',
-    specialty: 'Manicure e esmaltação',
-    image:
-      'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=800',
-    category: 'manicure',
-  },
-  {
-    id: '4',
-    name: 'Profissional 04',
-    role: 'Manicure',
-    specialty: 'Manicure e pedicure',
-    image:
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800',
-    category: 'manicure',
-  },
-];
+const LIGHT = '#F3EFE7';
+const MUTED = '#AAAAAA';
 
 export default function EquipeScreen() {
   const { width } = useWindowDimensions();
+
   const isWide = width >= 850;
+
+  const [professionals, setProfessionals] =
+    useState<PublicProfessional[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [selectedCategory, setSelectedCategory] =
+    useState('todos');
+
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      void reloadKey;
+      
+      let mounted = true;
+
+      async function loadTeam() {
+        setLoading(true);
+        setError('');
+
+        try {
+          const data = await getPublicProfessionals();
+
+          if (!mounted) return;
+
+          setProfessionals(data);
+
+        } catch (err) {
+          console.error(err);
+
+          if (!mounted) return;
+
+          setError(
+            'Não foi possível carregar nossa equipe.'
+          );
+
+        } finally {
+          if (mounted) {
+            setLoading(false);
+          }
+        }
+      }
+
+      void loadTeam();
+
+      return () => {
+        mounted = false;
+      };
+    }, [reloadKey])
+  );
+
+  const categoryMap =
+    new Map<string, PublicProfessionalCategory>();
+
+  for (const professional of professionals) {
+    for (const service of professional.services) {
+      categoryMap.set(
+        service.category.id,
+        service.category
+      );
+    }
+  }
+
+  const categories = Array.from(
+    categoryMap.values()
+  ).sort((a, b) =>
+    a.name.localeCompare(b.name, 'pt-BR')
+  );
+
+  const currentCategory =
+    categories.some(
+      (category) => category.id === selectedCategory
+    )
+      ? selectedCategory
+      : 'todos';
+
+  const filteredProfessionals =
+    currentCategory === 'todos'
+      ? professionals
+      : professionals.filter((professional) =>
+          professional.services.some(
+            (service) =>
+              service.category.id === currentCategory
+          )
+        );
 
   return (
     <ScrollView
@@ -70,8 +134,12 @@ export default function EquipeScreen() {
           </Text>
         </Pressable>
 
-        <Pressable onPress={() => router.push('/servicos')}>
-          <Text style={styles.headerLink}>SERVIÇOS</Text>
+        <Pressable
+          onPress={() => router.push('/servicos')}
+        >
+          <Text style={styles.headerLink}>
+            SERVIÇOS
+          </Text>
         </Pressable>
       </View>
 
@@ -83,71 +151,178 @@ export default function EquipeScreen() {
         imageStyle={{ opacity: 0.35 }}
       >
         <View style={styles.heroContent}>
-          <Text style={styles.eyebrow}>QUEM FAZ ACONTECER</Text>
-          <Text style={styles.heroTitle}>Nossa Equipe</Text>
+          <Text style={styles.eyebrow}>
+            QUEM FAZ ACONTECER
+          </Text>
+
+          <Text
+            style={[
+              styles.heroTitle,
+              !isWide && styles.mobileHeroTitle,
+            ]}
+          >
+            Nossa Equipe
+          </Text>
+
           <Text style={styles.heroDescription}>
-            Conheça os profissionais responsáveis por transformar
-            cada atendimento em uma experiência especial.
+            Conheça os profissionais responsáveis por
+            transformar cada atendimento em uma
+            experiência especial.
           </Text>
         </View>
       </ImageBackground>
 
-      <View style={styles.content}>
-        <Text style={styles.sectionTitle}>Profissionais</Text>
-        <Text style={styles.sectionDescription}>
-          Conheça nossos especialistas e suas áreas de atuação.
+      <View
+        style={[
+          styles.content,
+          !isWide && styles.mobileContent,
+        ]}
+      >
+        <Text style={styles.sectionTitle}>
+          Profissionais
         </Text>
 
-        <View style={styles.grid}>
-          {professionals.map((professional) => (
-            <View
-              key={professional.id}
-              style={[
-                styles.card,
-                { width: isWide ? '47%' : '100%' },
-              ]}
+        <Text style={styles.sectionDescription}>
+          Conheça nossos especialistas e suas áreas
+          de atuação.
+        </Text>
+
+        {loading ? (
+          <View style={styles.messageBox}>
+            <ActivityIndicator
+              size="large"
+              color={GOLD}
+            />
+
+            <Text style={styles.messageText}>
+              Carregando nossa equipe...
+            </Text>
+          </View>
+
+        ) : error ? (
+          <View style={styles.messageBox}>
+            <Text style={styles.messageTitle}>
+              Não foi possível carregar
+            </Text>
+
+            <Text style={styles.messageText}>
+              {error}
+            </Text>
+
+            <Pressable
+              style={styles.retryButton}
+              onPress={() =>
+                setReloadKey((previous) => previous + 1)
+              }
             >
-              <ImageBackground
-                source={{ uri: professional.image }}
-                style={styles.professionalImage}
-                imageStyle={styles.imageRadius}
-              />
+              <Text style={styles.retryText}>
+                TENTAR NOVAMENTE
+              </Text>
+            </Pressable>
+          </View>
 
-              <View style={styles.cardContent}>
-                <Text style={styles.professionalRole}>
-                  {professional.role.toUpperCase()}
-                </Text>
+        ) : professionals.length === 0 ? (
+          <View style={styles.messageBox}>
+            <Text style={styles.messageTitle}>
+              Nossa equipe está sendo atualizada
+            </Text>
 
-                <Text style={styles.professionalName}>
-                  {professional.name}
-                </Text>
+            <Text style={styles.messageText}>
+              Em breve você poderá conhecer
+              nossos profissionais.
+            </Text>
+          </View>
 
-                <Text style={styles.specialty}>
-                  {professional.specialty}
-                </Text>
-
-                <Pressable
-                  style={styles.button}
-                  onPress={() => router.push('/servicos')}
+        ) : (
+          <>
+            <View style={styles.filters}>
+              <Pressable
+                style={[
+                  styles.filter,
+                  currentCategory === 'todos' &&
+                    styles.selectedFilter,
+                ]}
+                onPress={() =>
+                  setSelectedCategory('todos')
+                }
+              >
+                <Text
+                  style={[
+                    styles.filterText,
+                    currentCategory === 'todos' &&
+                      styles.selectedFilterText,
+                  ]}
                 >
-                  <Text style={styles.buttonText}>
-                    CONHECER SERVIÇOS
+                  Todos
+                </Text>
+              </Pressable>
+
+              {categories.map((category) => (
+                <Pressable
+                  key={category.id}
+                  style={[
+                    styles.filter,
+                    currentCategory === category.id &&
+                      styles.selectedFilter,
+                  ]}
+                  onPress={() =>
+                    setSelectedCategory(category.id)
+                  }
+                >
+                  <Text
+                    style={[
+                      styles.filterText,
+                      currentCategory === category.id &&
+                        styles.selectedFilterText,
+                    ]}
+                  >
+                    {category.name}
                   </Text>
                 </Pressable>
-              </View>
+              ))}
             </View>
-          ))}
-        </View>
+
+            <Text style={styles.results}>
+              {filteredProfessionals.length}{' '}
+              {filteredProfessionals.length === 1
+                ? 'profissional'
+                : 'profissionais'}
+            </Text>
+
+            <View style={styles.grid}>
+              {filteredProfessionals.map(
+                (professional) => (
+                  <View
+                    key={professional.id}
+                    style={{
+                      width: isWide ? '48%' : '100%',
+                    }}
+                  >
+                    <ProfessionalCard
+                      professional={professional}
+                    />
+                  </View>
+                )
+              )}
+            </View>
+          </>
+        )}
 
         <View style={styles.footer}>
           <Text style={styles.logo}>
             BARBER<Text style={styles.gold}>.</Text>
           </Text>
+
           <Text style={styles.footerText}>
             Excelência em cada detalhe.
           </Text>
-          <Pressable onPress={() => router.push('/')}>
-            <Text style={styles.backLink}>VOLTAR AO INÍCIO</Text>
+
+          <Pressable
+            onPress={() => router.push('/')}
+          >
+            <Text style={styles.backLink}>
+              VOLTAR AO INÍCIO
+            </Text>
           </Pressable>
         </View>
       </View>
@@ -160,6 +335,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BACKGROUND,
   },
+
   header: {
     minHeight: 76,
     paddingHorizontal: 35,
@@ -169,118 +345,171 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#292929',
   },
+
   logo: {
     color: '#FFFFFF',
     fontSize: 25,
     fontWeight: '900',
     letterSpacing: 3,
   },
+
   gold: {
     color: GOLD,
   },
+
   headerLink: {
     color: GOLD,
     fontSize: 12,
     letterSpacing: 2,
     fontWeight: '700',
   },
+
   hero: {
     minHeight: 330,
     justifyContent: 'center',
     backgroundColor: '#222222',
   },
+
   heroContent: {
     paddingHorizontal: 35,
+    paddingVertical: 40,
     maxWidth: 750,
   },
+
   eyebrow: {
     color: GOLD,
     fontSize: 12,
     letterSpacing: 4,
     marginBottom: 15,
   },
+
   heroTitle: {
     color: '#FFFFFF',
     fontSize: 48,
     fontWeight: '800',
     marginBottom: 15,
   },
+
+  mobileHeroTitle: {
+    fontSize: 36,
+  },
+
   heroDescription: {
     color: '#D0D0D0',
     fontSize: 16,
     lineHeight: 26,
     maxWidth: 550,
   },
+
   content: {
     padding: 35,
     maxWidth: 1200,
     width: '100%',
     alignSelf: 'center',
   },
+
+  mobileContent: {
+    padding: 20,
+  },
+
   sectionTitle: {
     color: '#FFFFFF',
     fontSize: 32,
     fontWeight: '800',
   },
+
   sectionDescription: {
     color: '#999999',
     fontSize: 15,
     marginTop: 10,
     marginBottom: 30,
   },
+
+  filters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 20,
+  },
+
+  filter: {
+    borderWidth: 1,
+    borderColor: '#353535',
+    backgroundColor: CARD,
+    borderRadius: 5,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+
+  selectedFilter: {
+    backgroundColor: GOLD,
+    borderColor: GOLD,
+  },
+
+  filterText: {
+    color: MUTED,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+
+  selectedFilterText: {
+    color: BACKGROUND,
+    fontWeight: '800',
+  },
+
+  results: {
+    color: MUTED,
+    fontSize: 12,
+    marginBottom: 18,
+  },
+
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    gap: 25,
+    gap: 20,
   },
-  card: {
+
+  messageBox: {
     backgroundColor: CARD,
-    borderRadius: 10,
-    overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#292929',
+    borderRadius: 8,
+    minHeight: 200,
+    padding: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 15,
   },
-  professionalImage: {
-    height: 280,
-    backgroundColor: '#292929',
-  },
-  imageRadius: {
-    resizeMode: 'cover',
-  },
-  cardContent: {
-    padding: 22,
-  },
-  professionalRole: {
-    color: GOLD,
-    fontSize: 11,
-    letterSpacing: 3,
-  },
-  professionalName: {
-    color: '#FFFFFF',
-    fontSize: 23,
+
+  messageTitle: {
+    color: LIGHT,
+    fontSize: 20,
     fontWeight: '700',
-    marginTop: 9,
+    textAlign: 'center',
   },
-  specialty: {
-    color: '#AAAAAA',
+
+  messageText: {
+    color: MUTED,
     fontSize: 14,
-    marginTop: 8,
-    marginBottom: 20,
+    lineHeight: 22,
+    textAlign: 'center',
   },
-  button: {
+
+  retryButton: {
     borderWidth: 1,
     borderColor: GOLD,
-    paddingVertical: 13,
-    alignItems: 'center',
     borderRadius: 4,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
-  buttonText: {
+
+  retryText: {
     color: GOLD,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 1,
   },
+
   footer: {
     alignItems: 'center',
     paddingVertical: 65,
@@ -288,10 +517,12 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#292929',
   },
+
   footerText: {
     color: '#888888',
     marginTop: 12,
   },
+
   backLink: {
     color: GOLD,
     fontSize: 11,

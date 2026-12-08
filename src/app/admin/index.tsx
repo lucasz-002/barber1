@@ -18,11 +18,13 @@ export default function AdminScreen() {
         'Despesas',
         'Relatórios',
         'Configurações',
+        'Horários de funcionamento',
       ]}
       routes={{
         Profissionais: '/admin/profissionais',
         Categorias: '/admin/categorias',
         Serviços: '/admin/servicos',
+        'Horários de funcionamento': '/admin/horarios',
       }}
     />
   );

@@ -23,3 +23,24 @@ export interface ProfessionalService {
   service_id: string;
   created_at: string;
 }
+
+export interface PublicProfessionalCategory {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface PublicProfessionalService {
+  id: string;
+  name: string;
+  category: PublicProfessionalCategory;
+}
+
+export interface PublicProfessional {
+  id: string;
+  name: string;
+  specialty: string;
+  bio: string | null;
+  image_url: string | null;
+  services: PublicProfessionalService[];
+}

@@ -1,10 +1,14 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import type { ComponentRef } from 'react';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
-  ImageBackground, LayoutChangeEvent, Pressable,
+  ActivityIndicator, ImageBackground, LayoutChangeEvent, Pressable,
   ScrollView, StyleSheet, Text, View, useWindowDimensions,
 } from 'react-native';
+
+import ProfessionalCard from '@/components/professional-card';
+import { getPublicProfessionals } from '@/services/team-api';
+import type { PublicProfessional } from '@/types/professional';
 
 const GOLD = "#C8A45D";
 const DARK = "#0B0B0B";
@@ -35,6 +39,35 @@ export default function HomeScreen() {
       animated: true,
     });
   };
+
+  const [professionals, setProfessionals] = useState<PublicProfessional[]>([]);
+  const [teamLoading, setTeamLoading] = useState(true);
+  const [teamError, setTeamError] = useState(false);
+  const [teamReload, setTeamReload] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      void teamReload;
+      let active = true;
+
+      async function loadTeam() {
+        setTeamLoading(true);
+        setTeamError(false);
+        try {
+          const data = await getPublicProfessionals();
+          if (active) setProfessionals(data.slice(0, 4));
+        } catch (error) {
+          console.error(error);
+          if (active) setTeamError(true);
+        } finally {
+          if (active) setTeamLoading(false);
+        }
+      }
+
+      void loadTeam();
+      return () => { active = false; };
+    }, [teamReload])
+  );
 
   const services = [
     {
@@ -197,23 +230,35 @@ export default function HomeScreen() {
             um atendimento de qualidade.
           </Text>
 
-          <View style={[styles.teamCards, isWide && styles.teamCardsWide]}>
-            <View style={styles.teamCard}>
-              <Text style={styles.teamInitial}>B.</Text>
-              <Text style={styles.teamRole}>BARBEIROS</Text>
-              <Text style={styles.teamText}>
-                Especialistas em cortes e cuidados masculinos.
-              </Text>
+          {teamLoading ? (
+            <View style={styles.teamMessage}>
+              <ActivityIndicator color={GOLD} size="large" />
+              <Text style={styles.teamText}>Carregando nossa equipe...</Text>
             </View>
+          ) : teamError ? (
+            <View style={styles.teamMessage}>
+              <Text style={styles.teamText}>Não foi possível carregar nossa equipe.</Text>
+              <Pressable onPress={() => setTeamReload((value) => value + 1)}>
+                <Text style={styles.headerButtonText}>TENTAR NOVAMENTE</Text>
+              </Pressable>
+            </View>
+          ) : professionals.length === 0 ? (
+            <View style={styles.teamMessage}>
+              <Text style={styles.teamText}>Nossa equipe está sendo atualizada.</Text>
+            </View>
+          ) : (
+            <View style={styles.teamCards}>
+              {professionals.map((professional) => (
+                <View key={professional.id} style={{ width: width >= 600 ? '48%' : '100%' }}>
+                  <ProfessionalCard professional={professional} compact />
+                </View>
+              ))}
+            </View>
+          )}
 
-            <View style={styles.teamCard}>
-              <Text style={styles.teamInitial}>M.</Text>
-              <Text style={styles.teamRole}>MANICURES</Text>
-              <Text style={styles.teamText}>
-                Profissionais dedicadas ao cuidado das mãos e dos pés.
-              </Text>
-            </View>
-          </View>
+          <Pressable style={[styles.primaryButton, styles.teamButton]} onPress={() => router.push('/equipe')}>
+            <Text style={styles.primaryButtonText}>CONHECER TODA A EQUIPE</Text>
+          </Pressable>
         </View>
 
         {/* CONTATO / AGENDAMENTO */}
@@ -478,36 +523,30 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   teamCards: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
     gap: 16,
   },
-  teamCardsWide: {
-    flexDirection: "row",
-  },
-  teamCard: {
-    flex: 1,
-    minHeight: 190,
-    backgroundColor: "#202020",
-    padding: 28,
+  teamMessage: {
+    backgroundColor: CARD,
     borderWidth: 1,
-    borderColor: "#33302A",
-  },
-  teamInitial: {
-    color: GOLD,
-    fontSize: 34,
-    fontWeight: "bold",
-    marginBottom: 18,
-  },
-  teamRole: {
-    color: LIGHT,
-    fontSize: 13,
-    fontWeight: "bold",
-    letterSpacing: 2,
-    marginBottom: 10,
+    borderColor: "#292929",
+    padding: 24,
+    minHeight: 120,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
   },
   teamText: {
     color: "#AAA49A",
     fontSize: 13,
     lineHeight: 22,
+    textAlign: "center",
+  },
+  teamButton: {
+    marginTop: 28,
+    alignSelf: "center",
   },
 
   contactSection: {
