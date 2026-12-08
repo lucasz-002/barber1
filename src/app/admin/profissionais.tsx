@@ -1,7 +1,7 @@
-
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-
+import ProfessionalServicesModal from '@/components/professional-services-modal';
+import ProfessionalAccountModal from '@/components/professional-account-modal';
 import {
   ActivityIndicator,
   Image,
@@ -43,6 +43,10 @@ export default function AdminProfessionalsScreen() {
     useState(false);
 
   const [search, setSearch] = useState('');
+  const [selectedProfessional, setSelectedProfessional] =
+  useState<Professional | null>(null);
+  const [accountProfessional, setAccountProfessional] =
+  useState<Professional | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [formError, setFormError] = useState('');
@@ -470,6 +474,34 @@ export default function AdminProfessionalsScreen() {
                     </Pressable>
 
                     <Pressable
+                      style={styles.secondaryButton}
+                      disabled={busy}
+                      onPress={() => {
+                        setSuccess('');
+                        setSelectedProfessional(professional);
+                         }}
+                        >
+                     <Text style={styles.secondaryButtonText}>
+                            SERVIÇOS
+                     </Text>
+                    </Pressable>
+
+                     {!professional.profile_id && professional.active ? (
+                    <Pressable
+                      style={styles.secondaryButton}
+                      disabled={busy}
+                      onPress={() => {
+                        setSuccess('');
+                        setAccountProfessional(professional);
+                    }}
+                   >
+                    <Text style={styles.secondaryButtonText}>
+                        CRIAR CONTA
+                    </Text>
+                    </Pressable>
+                   ) : null}
+
+                    <Pressable
                       style={[
                         styles.statusButton,
                         busy && styles.disabled,
@@ -678,7 +710,41 @@ export default function AdminProfessionalsScreen() {
             </View>
           </ScrollView>
         </View>
-      </Modal>
+                  </Modal>
+
+      {selectedProfessional ? (
+        <ProfessionalServicesModal
+          key={selectedProfessional.id}
+          professional={selectedProfessional}
+          onClose={() => {
+            setSelectedProfessional(null);
+          }}
+          onSaved={() => {
+            setSelectedProfessional(null);
+            setSuccess(
+              'Serviços vinculados com sucesso!'
+            );
+          }}
+        />
+      ) : null}
+
+      {accountProfessional ? (
+        <ProfessionalAccountModal
+          key={accountProfessional.id}
+          professional={accountProfessional}
+          onClose={() => {
+            setAccountProfessional(null);
+            void loadProfessionals();
+          }}
+          onSaved={() => {
+            setAccountProfessional(null);
+            setSuccess(
+              'Conta profissional criada com sucesso!'
+            );
+            void loadProfessionals();
+          }}
+        />
+      ) : null}
     </ScrollView>
   );
 }
