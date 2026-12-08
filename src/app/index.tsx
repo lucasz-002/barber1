@@ -80,7 +80,7 @@ export default function HomeScreen() {
             <Pressable onPress={() => router.push('./equipe')}>
               <Text style={styles.navText}>Nossa equipe</Text>
             </Pressable>
-            <Pressable onPress={() => goTo("contato")}>
+            <Pressable onPress={() => router.push('./contato')}>
               <Text style={styles.navText}>Contato</Text>
             </Pressable>
           </View>
