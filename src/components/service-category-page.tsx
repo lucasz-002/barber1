@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   gold: { color: GOLD },
   back: { color: GOLD, fontSize: 11, fontWeight: 'bold', letterSpacing: 1 },
   hero: { minHeight: 330, justifyContent: 'center', paddingHorizontal: '8%', paddingVertical: 65 },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.65)' },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.65)' },
   heroContent: { maxWidth: 650 },
   eyebrow: { color: GOLD, fontSize: 11, fontWeight: 'bold', letterSpacing: 3, marginBottom: 15 },
   title: { color: '#F3EFE7', fontSize: 48, fontWeight: '800' },

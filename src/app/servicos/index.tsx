@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   image: { height: 270, justifyContent: 'space-between', padding: 22 },
   imageRadius: { resizeMode: 'cover' },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.48)',
   },
   cardContent: { flex: 1, justifyContent: 'space-between', zIndex: 1 },

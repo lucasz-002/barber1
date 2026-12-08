@@ -1,15 +1,10 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
+import { useRef, useState } from 'react';
 import {
-  ImageBackground,
-  LayoutChangeEvent,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from "react-native";
+  ImageBackground, LayoutChangeEvent, Pressable,
+  ScrollView, StyleSheet, Text, View, useWindowDimensions,
+} from 'react-native';
 
 const GOLD = "#C8A45D";
 const DARK = "#0B0B0B";
@@ -19,24 +14,24 @@ const LIGHT = "#F3EFE7";
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
 
-  const [mounted, setMounted] = useState(false);
+  const isWide = width >= 850;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const [positions, setPositions] = useState<Record<string, number>>({});
 
-  const isWide = mounted && width >= 850;
-
-  const scrollRef = useRef<ScrollView>(null);
-  const positions = useRef<Record<string, number>>({});
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const registerSection = (id: string) => (event: LayoutChangeEvent) => {
-    positions.current[id] = event.nativeEvent.layout.y;
+    const position = event.nativeEvent.layout.y;
+
+    setPositions((current) => ({
+      ...current,
+      [id]: position,
+    }));
   };
 
   const goTo = (id: string) => {
     scrollRef.current?.scrollTo({
-      y: positions.current[id] ?? 0,
+      y: positions[id] ?? 0,
       animated: true,
     });
   };
@@ -168,7 +163,7 @@ export default function HomeScreen() {
                 key={service.number}
                 style={[
                   styles.serviceCard,
-                  {width: !mounted ? '100%' : width >= 850 ? '31.5%' : width >= 600 ? '48%' : '100%',},
+                  {width: width >= 850 ? '31.5%' : width >= 600 ? '48%' : '100%',},
                 ]}
               >
                 <Text style={styles.cardNumber}>{service.number}</Text>
@@ -321,7 +316,7 @@ const styles = StyleSheet.create({
     paddingVertical: 90,
   },
   heroOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.62)",
   },
   heroContent: {
