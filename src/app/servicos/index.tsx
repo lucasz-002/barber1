@@ -1,155 +1,346 @@
 
-import { Link } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+
 import {
+  ActivityIndicator,
   ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 
-const GOLD = '#C8A45D';
+import { getPublicCategories } from '@/services/catalog-api';
+import type { Category } from '@/types/service';
 
-const categories = [
-  {
-    title: 'Barbearia',
-    subtitle: 'Estilo e personalidade em cada detalhe.',
-    description: 'Cortes, barba e cuidados masculinos.',
-    image: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000',
-    href: '/servicos/barbearia' as const,
-    number: '01',
-  },
-  {
-    title: 'Manicure & Pedicure',
-    subtitle: 'Cuidado e atenção para você.',
-    description: 'Serviços especializados para mãos e pés.',
-    image: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=1000',
-    href: '/servicos/manicure' as const,
-    number: '02',
-  },
-  {
-    title: 'Bebidas',
-    subtitle: 'Uma pausa para aproveitar.',
-    description: 'Conheça as opções disponíveis no estabelecimento.',
-    image: 'https://images.unsplash.com/photo-1532634896-26909d0d4b8d?w=1000',
-    href: '/servicos/bebidas' as const,
-    number: '03',
-  },
-];
+const GOLD = '#C8A45D';
+const DARK = '#0B0B0B';
+const LIGHT = '#F3EFE7';
+const CARD = '#171717';
+const MUTED = '#AAAAAA';
+
+const images: Record<string, string> = {
+  barbearia:
+    'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000',
+  manicure:
+    'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=1000',
+};
 
 export default function ServicesScreen() {
-  const { width } = useWindowDimensions();
-  const wide = width >= 850;
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      getPublicCategories()
+        .then((data) => {
+          if (!active) return;
+
+          setCategories(data);
+          setError('');
+        })
+        .catch((err) => {
+          if (!active) return;
+
+          console.error(err);
+          setCategories([]);
+          setError('Não foi possível carregar as categorias.');
+        })
+        .finally(() => {
+          if (active) {
+            setLoading(false);
+          }
+        });
+
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+    >
       <View style={styles.header}>
-        <Link href="/" asChild>
-          <Pressable>
-            <Text style={styles.logo}>BARBER<Text style={styles.gold}>.</Text></Text>
-          </Pressable>
-        </Link>
+        <Pressable onPress={() => router.push('/')}>
+          <Text style={styles.logo}>
+            BARBER<Text style={styles.gold}>.</Text>
+          </Text>
+        </Pressable>
 
-        <Link href="/" asChild>
-          <Pressable>
-            <Text style={styles.back}>← VOLTAR AO INÍCIO</Text>
-          </Pressable>
-        </Link>
+        <Pressable onPress={() => router.push('/')}>
+          <Text style={styles.backText}>
+            VOLTAR AO INÍCIO
+          </Text>
+        </Pressable>
       </View>
 
-      <View style={styles.intro}>
-        <Text style={styles.eyebrow}>EXPERIÊNCIA BARBER.</Text>
-        <Text style={styles.title}>Nossos serviços</Text>
-        <Text style={styles.description}>
-          Explore nossas categorias e encontre o serviço ideal para você.
-          Cada detalhe foi pensado para proporcionar uma ótima experiência.
+      <View style={styles.content}>
+        <Text style={styles.eyebrow}>
+          EXPERIÊNCIA BARBER
         </Text>
-      </View>
 
-      <View style={[styles.cards, wide && styles.cardsWide]}>
-        {categories.map((category) => (
-          <Link key={category.number} href={category.href} asChild>
-            <Pressable
-              style={StyleSheet.flatten([
-                styles.card,
-              wide && styles.cardWide,
-            ])}>
-              <ImageBackground
-                source={{ uri: category.image }}
-                style={styles.image}
-                imageStyle={styles.imageRadius}
-              >
-                <View style={styles.overlay} />
-                <View style={styles.cardContent}>
-                  <Text style={styles.number}>{category.number}</Text>
-                  <View>
-                    <Text style={styles.cardTitle}>{category.title}</Text>
-                    <Text style={styles.subtitle}>{category.subtitle}</Text>
+        <Text style={styles.title}>
+          Nossos serviços
+        </Text>
+
+        <Text style={styles.description}>
+          Escolha uma categoria e conheça tudo
+          o que oferecemos.
+        </Text>
+
+        {loading ? (
+          <ActivityIndicator
+            color={GOLD}
+            size="large"
+            style={styles.loader}
+          />
+        ) : error ? (
+          <Text style={styles.error}>{error}</Text>
+        ) : (
+          <>
+            {categories.length === 0 ? (
+              <Text style={styles.description}>
+                Nenhuma categoria disponível no momento.
+              </Text>
+            ) : null}
+
+            <View style={styles.grid}>
+              {categories.map((category) => (
+                <Pressable
+                  key={category.id}
+                  style={({ pressed }) => [
+                    styles.card,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/servicos/[slug]',
+                      params: { slug: category.slug },
+                    })
+                  }
+                >
+                  <View style={styles.imageArea}>
+                    {images[category.slug] ? (
+                      <ImageBackground
+                        source={{
+                          uri: images[category.slug],
+                        }}
+                        style={StyleSheet.absoluteFill}
+                      >
+                        <View style={styles.overlay} />
+                      </ImageBackground>
+                    ) : (
+                      <Text style={styles.placeholder}>
+                        BARBER.
+                      </Text>
+                    )}
                   </View>
-                </View>
-              </ImageBackground>
 
-              <View style={styles.cardFooter}>
-                <Text style={styles.cardDescription}>{category.description}</Text>
-                <Text style={styles.explore}>EXPLORAR →</Text>
-              </View>
-            </Pressable>
-          </Link>
-        ))}
+                  <View style={styles.cardContent}>
+                    <Text style={styles.cardTitle}>
+                      {category.name}
+                    </Text>
+
+                    <Text style={styles.description}>
+                      {category.description}
+                    </Text>
+
+                    <Text style={styles.link}>
+                      CONHECER SERVIÇOS →
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.card,
+                  pressed && { opacity: 0.8 },
+                ]}
+                onPress={() => router.push('/servicos/bebidas')}
+              >
+                <View style={styles.imageArea}>
+                  <Text style={styles.placeholder}>
+                    BARBER.
+                  </Text>
+                </View>
+
+                <View style={styles.cardContent}>
+                  <Text style={styles.cardTitle}>
+                    Bebidas
+                  </Text>
+
+                  <Text style={styles.description}>
+                    Uma pausa para aproveitar.
+                    Conheça nossas bebidas.
+                  </Text>
+
+                  <Text style={styles.link}>
+                    CONHECER BEBIDAS →
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+          </>
+        )}
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.logo}>BARBER<Text style={styles.gold}>.</Text></Text>
-        <Text style={styles.footerText}>Cuidado, qualidade e estilo em um só lugar.</Text>
+        <Text style={styles.footerText}>
+          BARBER. — Estilo em cada detalhe.
+        </Text>
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B0B0B' },
+  container: {
+    flex: 1,
+    backgroundColor: DARK,
+  },
+
+  scrollContent: {
+    flexGrow: 1,
+  },
+
   header: {
-    minHeight: 82,
-    paddingHorizontal: '7%',
+    minHeight: 76,
+    paddingHorizontal: 25,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#242424',
+    borderBottomColor: '#292929',
   },
-  logo: { color: '#F3EFE7', fontSize: 24, fontWeight: '900', letterSpacing: 3 },
-  gold: { color: GOLD },
-  back: { color: GOLD, fontSize: 11, letterSpacing: 1, fontWeight: 'bold' },
-  intro: { paddingHorizontal: 24, paddingTop: 75, paddingBottom: 45, alignItems: 'center' },
-  eyebrow: { color: GOLD, fontSize: 11, letterSpacing: 3, fontWeight: 'bold', marginBottom: 15 },
-  title: { color: '#F3EFE7', fontSize: 42, fontWeight: '800', textAlign: 'center' },
+
+  logo: {
+    color: LIGHT,
+    fontSize: 25,
+    fontWeight: '900',
+    letterSpacing: 3,
+  },
+
+  gold: {
+    color: GOLD,
+  },
+
+  backText: {
+    color: GOLD,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  content: {
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
+    padding: 25,
+    paddingVertical: 50,
+  },
+
+  eyebrow: {
+    color: GOLD,
+    fontSize: 11,
+    letterSpacing: 3,
+    fontWeight: '700',
+    marginBottom: 15,
+  },
+
+  title: {
+    color: LIGHT,
+    fontSize: 42,
+    fontWeight: '900',
+    marginBottom: 15,
+  },
+
   description: {
-    color: '#AAA49A',
-    fontSize: 15,
-    lineHeight: 25,
-    textAlign: 'center',
-    maxWidth: 570,
-    marginTop: 16,
+    color: MUTED,
+    fontSize: 14,
+    lineHeight: 23,
   },
-  cards: { paddingHorizontal: '7%', paddingBottom: 80, gap: 24 },
-  cardsWide: { flexDirection: 'row', flexWrap: 'wrap' },
-  card: { width: '100%', backgroundColor: '#171717', borderWidth: 1, borderColor: '#292929' },
-  cardWide: { width: '31.5%' },
-  image: { height: 270, justifyContent: 'space-between', padding: 22 },
-  imageRadius: { resizeMode: 'cover' },
+
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 20,
+    marginTop: 35,
+  },
+
+  card: {
+    flexGrow: 1,
+    flexBasis: 300,
+    backgroundColor: CARD,
+    borderWidth: 1,
+    borderColor: '#303030',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+
+  imageArea: {
+    height: 200,
+    backgroundColor: '#202020',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.48)',
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.25)',
   },
-  cardContent: { flex: 1, justifyContent: 'space-between', zIndex: 1 },
-  number: { color: GOLD, fontSize: 13, letterSpacing: 2 },
-  cardTitle: { color: '#FFFFFF', fontSize: 25, fontWeight: '800' },
-  subtitle: { color: '#E1DCD2', fontSize: 13, marginTop: 8 },
-  cardFooter: { padding: 22, gap: 18 },
-  cardDescription: { color: '#AAA49A', fontSize: 13, lineHeight: 21 },
-  explore: { color: GOLD, fontSize: 11, fontWeight: 'bold', letterSpacing: 1 },
-  footer: { padding: 35, alignItems: 'center', backgroundColor: '#080808' },
-  footerText: { color: '#888078', fontSize: 12, marginTop: 12 },
+
+  placeholder: {
+    color: GOLD,
+    fontSize: 24,
+    fontWeight: '900',
+    letterSpacing: 5,
+  },
+
+  cardContent: {
+    padding: 24,
+    gap: 12,
+  },
+
+  cardTitle: {
+    color: LIGHT,
+    fontSize: 24,
+    fontWeight: '800',
+  },
+
+  link: {
+    color: GOLD,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 10,
+  },
+
+  loader: {
+    marginVertical: 60,
+  },
+
+  error: {
+    color: '#F87171',
+    marginVertical: 30,
+  },
+
+  footer: {
+    marginTop: 'auto',
+    borderTopWidth: 1,
+    borderTopColor: '#292929',
+    padding: 25,
+    alignItems: 'center',
+  },
+
+  footerText: {
+    color: MUTED,
+    fontSize: 12,
+  },
 });
