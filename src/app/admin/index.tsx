@@ -1,3 +1,4 @@
+
 import DashboardShell from '@/components/dashboard-shell';
 
 export default function AdminScreen() {
@@ -19,6 +20,7 @@ export default function AdminScreen() {
         'Configurações',
       ]}
       routes={{
+        Profissionais: '/admin/profissionais',
         Categorias: '/admin/categorias',
         Serviços: '/admin/servicos',
       }}
