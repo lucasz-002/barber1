@@ -62,13 +62,13 @@ export default function AdminServicesScreen() {
   const [active, setActive] = useState(true);
 
   const loadData = useCallback(async () => {
-    setError('');
 
     try {
       const [servicesData, categoriesData] = await Promise.all([
         getServices(),
         getCategories(),
       ]);
+        setError('');
 
       setServices(servicesData);
       setCategories(categoriesData);
@@ -82,8 +82,36 @@ export default function AdminServicesScreen() {
   }, []);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+  let active = true;
+
+  Promise.all([
+    getServices(),
+    getCategories(),
+  ])
+    .then(([servicesData, categoriesData]) => {
+      if (!active) return;
+
+      setServices(servicesData);
+      setCategories(categoriesData);
+      setError('');
+    })
+    .catch((err) => {
+      if (!active) return;
+
+      console.error(err);
+      setError('Não foi possível carregar os serviços.');
+    })
+    .finally(() => {
+      if (active) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    });
+
+  return () => {
+    active = false;
+  };
+}, []);
 
   function handleRefresh() {
     setRefreshing(true);
