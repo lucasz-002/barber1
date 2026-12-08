@@ -146,9 +146,11 @@ export default function AdminCategoriesScreen() {
       return;
     }
 
-    if (!slug.trim()) {
-      setFormError('Informe um identificador válido.');
-      return;
+    if (slug.trim() === 'bebidas') {
+        setFormError(
+    'Bebidas pertence ao módulo de produtos e vendas.'
+    );
+        return;
     }
 
     const payload: CategoryFormData = {
