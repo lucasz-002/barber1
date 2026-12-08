@@ -83,6 +83,9 @@ export default function HomeScreen() {
             <Pressable onPress={() => router.push('./contato')}>
               <Text style={styles.navText}>Contato</Text>
             </Pressable>
+            <Pressable onPress={() => router.push('./login')}>
+              <Text style={styles.navText}>Entrar</Text>
+            </Pressable>
           </View>
 
           <Pressable
