@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ImageBackground,
   LayoutChangeEvent,
@@ -86,23 +86,6 @@ export default function HomeScreen() {
               <Text style={styles.navText}>Nossa equipe</Text>
             </Pressable>
             <Pressable onPress={() => goTo("contato")}>
-              <Text style={styles.navText}>Contato</Text>
-            </Pressable>
-          </View>
-          <View style={styles.nav}>
-            <Pressable onPress={() => goTo('inicio')}>
-              <Text style={styles.navText}>Início</Text>
-            </Pressable>
-
-            <Pressable onPress={() => router.push('/servicos')}>
-              <Text style={styles.navText}>Serviços</Text>
-            </Pressable>
-
-            <Pressable onPress={() => goTo('equipe')}>
-              <Text style={styles.navText}>Nossa equipe</Text>
-            </Pressable>
-
-            <Pressable onPress={() => goTo('contato')}>
               <Text style={styles.navText}>Contato</Text>
             </Pressable>
           </View>
