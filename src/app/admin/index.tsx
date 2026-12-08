@@ -9,6 +9,7 @@ export default function AdminScreen() {
         'Agendamentos',
         'Clientes',
         'Profissionais',
+        'Categorias',
         'Serviços',
         'Produtos',
         'Vendas',
@@ -18,6 +19,7 @@ export default function AdminScreen() {
         'Configurações',
       ]}
       routes={{
+        Categorias: '/admin/categorias',
         Serviços: '/admin/servicos',
       }}
     />

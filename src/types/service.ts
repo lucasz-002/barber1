@@ -32,3 +32,10 @@ export interface ServiceFormData {
   duration_minutes: number;
   active: boolean;
 }
+
+export interface CategoryFormData {
+  name: string;
+  slug: string;
+  description: string | null;
+  active: boolean;
+}

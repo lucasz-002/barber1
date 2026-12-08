@@ -84,7 +84,11 @@ export default function LoginScreen() {
       setError('Não foi possível sair da conta.');
     }
   }
-
+  if (!loading && session && profile) {
+    return (
+      <Redirect href={getDashboardRoute(profile.role)} />
+    );
+  }
   return (
     <ScrollView
       style={styles.container}
