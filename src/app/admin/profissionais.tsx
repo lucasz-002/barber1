@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import ProfessionalServicesModal from '@/components/professional-services-modal';
 import ProfessionalAccountModal from '@/components/professional-account-modal';
+import ProfessionalHoursModal from '@/components/professional-hours-modal';
 import {
   ActivityIndicator,
   Image,
@@ -46,6 +47,8 @@ export default function AdminProfessionalsScreen() {
   const [selectedProfessional, setSelectedProfessional] =
   useState<Professional | null>(null);
   const [accountProfessional, setAccountProfessional] =
+  useState<Professional | null>(null);
+  const [hoursProfessional, setHoursProfessional] =
   useState<Professional | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -486,6 +489,19 @@ export default function AdminProfessionalsScreen() {
                      </Text>
                     </Pressable>
 
+                    <Pressable
+                        style={styles.secondaryButton}
+                        disabled={busy}
+                        onPress={() => {
+                           setSuccess('');
+                           setHoursProfessional(professional);
+                         }}
+                        >
+                        <Text style={styles.secondaryButtonText}>
+                                HORÁRIOS
+                        </Text>
+                    </Pressable>
+
                      {!professional.profile_id && professional.active ? (
                     <Pressable
                       style={styles.secondaryButton}
@@ -745,6 +761,21 @@ export default function AdminProfessionalsScreen() {
           }}
         />
       ) : null}
+        {hoursProfessional ? (
+            <ProfessionalHoursModal
+                key={hoursProfessional.id}
+                professional={hoursProfessional}
+                onClose={() => {
+                 setHoursProfessional(null);
+               }}
+                 onSaved={() => {
+                  setHoursProfessional(null);
+                  setSuccess(
+                'Jornada profissional salva com sucesso!'
+             );
+        }}
+    />
+    ) : null}
     </ScrollView>
   );
 }
