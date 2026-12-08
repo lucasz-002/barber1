@@ -1,7 +1,6 @@
-
 import { useState } from 'react';
 import { router } from 'expo-router';
-
+import type { Href } from 'expo-router';
 import {
   Pressable,
   ScrollView,
@@ -16,6 +15,7 @@ interface DashboardProps {
   title: string;
   description: string;
   items: string[];
+  routes?: Record<string, Href>;
 }
 
 const GOLD = '#C8A45D';
@@ -26,6 +26,7 @@ export default function DashboardShell({
   title,
   description,
   items,
+  routes = {},
 }: DashboardProps) {
   const { profile, signOut } = useAuth();
 
@@ -88,18 +89,40 @@ export default function DashboardShell({
         ) : null}
 
         <View style={styles.grid}>
-          {items.map((item) => (
-            <View key={item} style={styles.card}>
-              <Text style={styles.cardTitle}>
-                {item}
-              </Text>
+  {items.map((item) => {
+    const route = routes[item];
 
-              <Text style={styles.cardDescription}>
-                Em desenvolvimento
-              </Text>
-            </View>
-          ))}
-        </View>
+    return (
+      <Pressable
+        key={item}
+        disabled={!route}
+        onPress={() => {
+          if (route) router.push(route);
+        }}
+        style={({ pressed }) => [
+          styles.card,
+          route && { borderColor: GOLD },
+          pressed && { opacity: 0.8 },
+        ]}
+      >
+        <Text style={styles.cardTitle}>
+          {item}
+        </Text>
+
+        <Text
+          style={[
+            styles.cardDescription,
+            route && { color: GOLD },
+          ]}
+        >
+          {route
+            ? 'Acessar módulo →'
+            : 'Em desenvolvimento'}
+        </Text>
+      </Pressable>
+    );
+  })}
+</View>
 
         <Pressable
           style={styles.homeButton}
