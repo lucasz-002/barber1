@@ -1,7 +1,6 @@
-
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-
+import { getDashboardRoute } from '@/lib/auth-routes';
 import {
     ActivityIndicator,
     Pressable,
@@ -30,6 +29,14 @@ export default function LoginScreen() {
 
   async function handleLogin() {
     setError('');
+
+    if (!loading && session && profile) {
+      return (
+    <Redirect
+      href={getDashboardRoute(profile.role)}
+    />
+  );
+}
 
     if (!email.trim() || !password) {
       setError('Preencha o e-mail e a senha.');
