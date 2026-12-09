@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import ProfessionalServicesModal from '@/components/professional-services-modal';
 import ProfessionalAccountModal from '@/components/professional-account-modal';
 import ProfessionalHoursModal from '@/components/professional-hours-modal';
+import ProfessionalBreaksModal from '@/components/professional-breaks-modal';
 import {
   ActivityIndicator,
   Image,
@@ -49,6 +50,8 @@ export default function AdminProfessionalsScreen() {
   const [accountProfessional, setAccountProfessional] =
   useState<Professional | null>(null);
   const [hoursProfessional, setHoursProfessional] =
+  useState<Professional | null>(null);
+  const [breaksProfessional, setBreaksProfessional] =
   useState<Professional | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -502,6 +505,19 @@ export default function AdminProfessionalsScreen() {
                         </Text>
                     </Pressable>
 
+                    <Pressable
+                      style={styles.secondaryButton}
+                      disabled={busy}
+                      onPress={() => {
+                        setSuccess('');
+                        setBreaksProfessional(professional);
+                      }}
+                    >
+                      <Text style={styles.secondaryButtonText}>
+                        INTERVALOS
+                      </Text>
+                    </Pressable>
+
                      {!professional.profile_id && professional.active ? (
                     <Pressable
                       style={styles.secondaryButton}
@@ -775,6 +791,15 @@ export default function AdminProfessionalsScreen() {
              );
         }}
     />
+    ) : null}
+        {breaksProfessional ? (
+          <ProfessionalBreaksModal
+            key={breaksProfessional.id}
+              professional={breaksProfessional}
+            onClose={() => {
+          setBreaksProfessional(null);
+        }}
+      />
     ) : null}
     </ScrollView>
   );
