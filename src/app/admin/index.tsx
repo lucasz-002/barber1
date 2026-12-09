@@ -28,6 +28,7 @@ export default function AdminScreen() {
         'Horários de funcionamento': '/admin/horarios',
         'Bloqueios de agenda': './admin/bloqueios',
         'Consultar disponibilidade': './admin/disponibilidade',
+        'Agendamentos': '/admin/agendamentos',
       }}
     />
   );
