@@ -123,7 +123,7 @@ export default function HomeScreen() {
 
           <Pressable
             style={styles.headerButton}
-            onPress={() => goTo("contato")}
+            onPress={() => router.push('./agendamento')}
           >
             <Text style={styles.headerButtonText}>AGENDAR HORÁRIO</Text>
           </Pressable>

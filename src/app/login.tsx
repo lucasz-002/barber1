@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { getDashboardRoute } from '@/lib/auth-routes';
 import {
@@ -20,60 +20,56 @@ const LIGHT = '#F3EFE7';
 export default function LoginScreen() {
   const { signIn, signOut, session, profile, loading, profileError } =
     useAuth();
-
+  const { redirect } = useLocalSearchParams<{
+    redirect?: string;
+  }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  async function handleLogin() {
-    setError('');
 
-    if (!loading && session && profile) {
-      return (
-    <Redirect
-      href={getDashboardRoute(profile.role)}
-    />
-  );
+async function handleLogin() {
+  setError('');
+
+  if (!email.trim() || !password) {
+    setError('Preencha o e-mail e a senha.');
+    return;
+  }
+
+  setSubmitting(true);
+
+  try {
+    await signIn(email, password);
+  } catch (err) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : 'Erro desconhecido';
+
+    console.error('Erro de autenticação:', message);
+
+    if (message.includes('Email not confirmed')) {
+      setError(
+        'Confirme seu e-mail antes de entrar na conta.'
+      );
+    } else if (message.includes('Invalid login credentials')) {
+      setError('E-mail ou senha incorretos.');
+    } else if (message.toLowerCase().includes('rate limit')) {
+      setError(
+        'Muitas tentativas. Aguarde alguns minutos.'
+      );
+    } else if (message.includes('Failed to fetch')) {
+      setError('Erro de conexão com o servidor.');
+    } else {
+      setError(`Erro de autenticação: ${message}`);
+    }
+  } finally {
+    setSubmitting(false);
+  }
 }
 
-    if (!email.trim() || !password) {
-      setError('Preencha o e-mail e a senha.');
-      return;
-    }
-
-    setSubmitting(true);
-
-   try {
-  await signIn(email, password);
-} catch (err) {
-  const message =
-    err instanceof Error
-      ? err.message
-      : 'Erro desconhecido';
-
-  console.error('Erro de autenticação:', message);
-
-  if (message.includes('Email not confirmed')) {
-    setError(
-      'Confirme seu e-mail antes de entrar na conta.'
-    );
-  } else if (message.includes('Invalid login credentials')) {
-    setError('E-mail ou senha incorretos.');
-  } else if (message.toLowerCase().includes('rate limit')) {
-    setError(
-      'Muitas tentativas. Aguarde alguns minutos.'
-    );
-  } else if (message.includes('Failed to fetch')) {
-    setError('Erro de conexão com o servidor.');
-  } else {
-    setError(`Erro de autenticação: ${message}`);
-  }
-    }  finally {
-        setSubmitting(false);
-    }
-  }
 
   async function handleLogout() {
     try {
@@ -84,11 +80,21 @@ export default function LoginScreen() {
       setError('Não foi possível sair da conta.');
     }
   }
-  if (!loading && session && profile) {
-    return (
-      <Redirect href={getDashboardRoute(profile.role)} />
-    );
+  
+if (!loading && session && profile) {
+
+  if (
+    profile.role === 'client' &&
+    redirect === 'agendamento'
+  ) {
+    return <Redirect href="/agendamento" />;
   }
+
+  return (
+    <Redirect href={getDashboardRoute(profile.role)} />
+  );
+}
+
   return (
     <ScrollView
       style={styles.container}

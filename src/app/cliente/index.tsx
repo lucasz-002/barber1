@@ -1,3 +1,4 @@
+
 import DashboardShell from '@/components/dashboard-shell';
 
 export default function ClienteScreen() {
@@ -11,6 +12,9 @@ export default function ClienteScreen() {
         'Histórico de atendimentos',
         'Meu perfil',
       ]}
+      routes={{
+        'Novo agendamento': './agendamento',
+      }}
     />
   );
 }
