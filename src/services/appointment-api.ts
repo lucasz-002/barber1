@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 
 import type {
   Appointment,
+  CreateAppointmentParams,
 } from '@/types/appointment';
 
 export async function getAppointments():
@@ -51,4 +52,29 @@ export async function getAppointmentsByPeriod(
   if (error) throw error;
 
   return data ?? [];
+}
+
+export async function createAppointment(
+  params: CreateAppointmentParams
+): Promise<Appointment> {
+
+  const { data, error } = await supabase.rpc(
+    'create_appointment',
+    {
+      p_professional_id: params.professionalId,
+      p_service_id: params.serviceId,
+      p_starts_at: params.startsAt,
+      p_client_notes: params.clientNotes ?? null,
+    }
+  );
+
+  if (error) throw error;
+
+  if (!data) {
+    throw new Error(
+      'Não foi possível confirmar o agendamento.'
+    );
+  }
+
+  return data;
 }
