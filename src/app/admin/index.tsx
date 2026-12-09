@@ -1,4 +1,3 @@
-
 import DashboardShell from '@/components/dashboard-shell';
 
 export default function AdminScreen() {
@@ -19,12 +18,16 @@ export default function AdminScreen() {
         'Relatórios',
         'Configurações',
         'Horários de funcionamento',
+        'Bloqueios de agenda',
+        'Consultar disponibilidade',
       ]}
       routes={{
         Profissionais: '/admin/profissionais',
         Categorias: '/admin/categorias',
         Serviços: '/admin/servicos',
         'Horários de funcionamento': '/admin/horarios',
+        'Bloqueios de agenda': './admin/bloqueios',
+        'Consultar disponibilidade': './admin/disponibilidade',
       }}
     />
   );
