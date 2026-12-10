@@ -12,6 +12,9 @@ export default function ProfissionalScreen() {
         'Histórico',
         'Meu perfil',
       ]}
+      routes={{
+        'Minha agenda': '/profissional/agenda',
+      }}
     />
   );
 }
