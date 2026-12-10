@@ -1,5 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
-
+import ProfessionalAppointmentStatusManager
+  from '@/components/professional-appointment-status-manager';
 import {
   useCallback,
   useState,
@@ -34,6 +35,7 @@ import {
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_STATUS_COLORS,
   type AppointmentStatus,
+  type Appointment,
 } from '@/types/appointment';
 
 import type {
@@ -119,6 +121,8 @@ export default function ProfessionalAgendaScreen() {
     selectedAppointment,
     setSelectedAppointment,
   ] = useState<ProfessionalAppointment | null>(null);
+  const [updatingStatus, setUpdatingStatus] =
+  useState(false);
 
   const [loading, setLoading] =
     useState(true);
@@ -359,6 +363,61 @@ export default function ProfessionalAgendaScreen() {
     setSearch('');
 
   }
+
+function handleAppointmentUpdated(
+  updated: Appointment
+) {
+
+  setAppointments((current) =>
+
+    current.map((item) =>
+
+      item.id === updated.id
+
+        ? {
+            ...item,
+            status: updated.status,
+            updated_at: updated.updated_at,
+            cancellation_reason:
+              updated.cancellation_reason,
+            cancelled_at: updated.cancelled_at,
+          }
+
+        : item
+
+    )
+
+  );
+
+  setSelectedAppointment((current) => {
+
+    if (
+      !current ||
+      current.id !== updated.id
+    ) {
+      return current;
+    }
+
+    return {
+      ...current,
+      status: updated.status,
+      updated_at: updated.updated_at,
+      cancellation_reason:
+        updated.cancellation_reason,
+      cancelled_at: updated.cancelled_at,
+    };
+
+  });
+
+}
+
+function closeAppointmentDetails() {
+
+  if (updatingStatus) return;
+
+  setSelectedAppointment(null);
+
+}
 
   // FILTROS
 
@@ -1138,9 +1197,7 @@ export default function ProfessionalAgendaScreen() {
         visible={selectedAppointment !== null}
         transparent
         animationType="fade"
-        onRequestClose={() =>
-          setSelectedAppointment(null)
-        }
+        onRequestClose={closeAppointmentDetails}
       >
 
         <View style={styles.modalOverlay}>
@@ -1162,11 +1219,15 @@ export default function ProfessionalAgendaScreen() {
 
                   <Pressable
                     accessibilityLabel="Fechar detalhes"
-                    onPress={() =>
-                      setSelectedAppointment(null)
-                    }
+                    disabled={updatingStatus}
+                    onPress={closeAppointmentDetails}
                   >
-                    <Text style={styles.closeText}>
+                    <Text
+                      style={[
+                        styles.closeText,
+                        updatingStatus && styles.disabled,
+                      ]}
+                    >
                       ×
                     </Text>
                   </Pressable>
@@ -1177,16 +1238,39 @@ export default function ProfessionalAgendaScreen() {
                   selectedAppointment
                 )}
 
+                {/* GERENCIAMENTO DO ATENDIMENTO */}
+
+                <ProfessionalAppointmentStatusManager
+
+                  key={selectedAppointment.id}
+
+                  appointment={selectedAppointment}
+
+                  timezone={timezone}
+
+                  onUpdated={handleAppointmentUpdated}
+
+                  onSavingChange={setUpdatingStatus}
+
+                />
+
+                {/* FECHAR MODAL */}
+
                 <Pressable
-                  style={styles.primaryButton}
-                  onPress={() =>
-                    setSelectedAppointment(null)
-                  }
+                  disabled={updatingStatus}
+                  style={[
+                    styles.primaryButton,
+                    updatingStatus && styles.disabled,
+                  ]}
+                  onPress={closeAppointmentDetails}
                 >
+
                   <Text style={styles.primaryText}>
                     FECHAR DETALHES
                   </Text>
+
                 </Pressable>
+
 
               </ScrollView>
             )}
