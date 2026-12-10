@@ -750,6 +750,31 @@ function closeAppointmentDetails() {
             </Text>
           </Pressable>
 
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              router.push('./profissional/historico')
+            }
+            style={{
+              borderWidth: 1,
+              borderColor: '#C8A45D',
+              borderRadius: 6,
+              padding: 14,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text
+              style={{
+                color: '#C8A45D',
+                fontSize: 12,
+                fontWeight: '800',
+              }}
+            >
+              VER HISTÓRICO
+            </Text>
+          </Pressable>
+
           {/* SELEÇÃO DO PERÍODO */}
 
           <View style={styles.card}>
