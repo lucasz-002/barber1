@@ -1,5 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
+import AppointmentStatusManager from '@/components/appointment-status-manager';
 
+import {
+  APPOINTMENT_STATUS_LABELS,
+  APPOINTMENT_STATUS_COLORS,
+  type Appointment,
+  type AppointmentStatus,
+} from '@/types/appointment';
 import {
   useCallback,
   useState,
@@ -26,15 +33,6 @@ import {
 import {
   getBookingSettings,
 } from '@/services/availability-api';
-
-import {
-  APPOINTMENT_STATUS_LABELS,
-  APPOINTMENT_STATUS_COLORS,
-} from '@/types/appointment';
-
-import type {
-  AppointmentStatus,
-} from '@/types/appointment';
 
 import type {
   AdminAppointment,
@@ -120,6 +118,9 @@ export default function AdminAppointmentsScreen() {
 
   const [selectedAppointment, setSelectedAppointment] =
     useState<AdminAppointment | null>(null);
+
+  const [updatingStatus, setUpdatingStatus] =
+    useState(false);
 
   const [loading, setLoading] =
     useState(true);
@@ -301,6 +302,35 @@ export default function AdminAppointmentsScreen() {
     setStatus('all');
     setSearch('');
   }
+
+    function handleAppointmentUpdated(
+    updated: Appointment
+    ) {
+
+     setAppointments((current) =>
+        current.map((item) =>
+        item.id === updated.id
+            ? { ...item, ...updated }
+            : item
+        )
+    );
+
+     setSelectedAppointment((current) =>
+        current && current.id === updated.id
+        ? { ...current, ...updated }
+        : current
+    );
+
+    }
+
+    function closeAppointmentDetails() {
+
+    if (updatingStatus) return;
+
+     setSelectedAppointment(null);
+
+    }
+
 
   const professionals = Array.from(
     new Map(
@@ -1009,12 +1039,10 @@ export default function AdminAppointmentsScreen() {
       {/* MODAL DE DETALHES */}
 
       <Modal
-        visible={selectedAppointment !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() =>
-          setSelectedAppointment(null)
-        }
+         visible={selectedAppointment !== null}
+         transparent
+         animationType="fade"
+         onRequestClose={closeAppointmentDetails}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
@@ -1030,13 +1058,12 @@ export default function AdminAppointmentsScreen() {
                   </Text>
 
                   <Pressable
-                    onPress={() =>
-                      setSelectedAppointment(null)
-                    }
-                  >
-                    <Text style={styles.closeButton}>
-                      ×
-                    </Text>
+                    disabled={updatingStatus}
+                     onPress={closeAppointmentDetails}
+                    >
+                     <Text style={styles.closeButton}>
+                         ×
+                     </Text>
                   </Pressable>
                 </View>
 
@@ -1170,14 +1197,22 @@ export default function AdminAppointmentsScreen() {
                       </Text>
                     )}
                   </View>
-                )}
-
+                )}      
+                <AppointmentStatusManager
+                  key={selectedAppointment.id}
+                  appointment={selectedAppointment}
+                  timezone={timezone}
+                  onUpdated={handleAppointmentUpdated}
+                  onSavingChange={setUpdatingStatus}
+                />
                 <Pressable
-                  style={styles.primaryButton}
-                  onPress={() =>
-                    setSelectedAppointment(null)
-                  }
-                >
+                    disabled={updatingStatus}
+                    style={[
+                        styles.primaryButton,
+                        updatingStatus && styles.disabled,
+                    ]}
+                    onPress={closeAppointmentDetails}
+                    >
                   <Text style={styles.primaryText}>
                     FECHAR DETALHES
                   </Text>
