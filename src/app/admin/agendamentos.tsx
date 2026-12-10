@@ -587,6 +587,17 @@ export default function AdminAppointmentsScreen() {
             </View>
 
             <Pressable
+              style={styles.primaryButton}
+              onPress={() =>
+                router.push('./admin/novo-agendamento')
+              }
+            >
+              <Text style={styles.primaryText}>
+                + NOVO AGENDAMENTO
+              </Text>
+            </Pressable>
+
+            <Pressable
               disabled={loading}
               style={[
                 styles.primaryButton,
@@ -974,6 +985,22 @@ export default function AdminAppointmentsScreen() {
 
                               <Text style={styles.clientName}>
                                 {item.client_name}
+                              </Text>
+
+                              {/* IDENTIFICAÇÃO DO TIPO DE CLIENTE */}
+
+                              <Text
+                                style={{
+                                  color: item.client_id
+                                    ? '#C8A45D'
+                                    : '#AAAAAA',
+                                  fontSize: 10,
+                                  fontWeight: '700',
+                                }}
+                              >
+                                {item.client_id
+                                  ? 'CLIENTE COM CONTA'
+                                  : 'CLIENTE SEM CONTA'}
                               </Text>
 
                               <Text style={styles.description}>

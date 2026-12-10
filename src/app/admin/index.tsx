@@ -20,6 +20,7 @@ export default function AdminScreen() {
         'Horários de funcionamento',
         'Bloqueios de agenda',
         'Consultar disponibilidade',
+        'Novo agendamento',
       ]}
       routes={{
         Profissionais: '/admin/profissionais',
@@ -30,6 +31,7 @@ export default function AdminScreen() {
         'Consultar disponibilidade': './admin/disponibilidade',
         'Agendamentos': '/admin/agendamentos',
         'Clientes': './admin/clientes',
+        'Novo agendamento': './admin/novo-agendamento',
       }}
     />
   );
