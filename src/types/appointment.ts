@@ -8,7 +8,8 @@ export type AppointmentStatus =
 export interface Appointment {
   id: string;
 
-  client_id: string;
+  custumer_id: string;
+  client_id: string | null;
 
   professional_id: string;
 
@@ -86,3 +87,11 @@ export const APPOINTMENT_STATUS_COLORS:
   no_show: '#AAAAAA',
 
 };
+
+export interface CreateAdminAppointmentParams {
+  customerId: string;
+  professionalId: string;
+  serviceId: string;
+  startsAt: string;
+  clientNotes?: string | null;
+}

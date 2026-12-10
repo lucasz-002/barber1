@@ -3,7 +3,7 @@ import type { AppointmentStatus } from '@/types/appointment';
 export interface AdminAppointment {
   id: string;
 
-  client_id: string;
+  client_id: string | null;
   client_name: string;
   client_phone: string | null;
 

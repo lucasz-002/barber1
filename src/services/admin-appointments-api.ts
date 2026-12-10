@@ -6,6 +6,7 @@ import type {
 
 import type {
   Appointment,
+  CreateAdminAppointmentParams,
 } from '@/types/appointment';
 
 import type {
@@ -69,4 +70,36 @@ export async function getAppointmentStatusHistory(
   if (error) throw error;
 
   return data ?? [];
+}
+
+export async function createAdminAppointment(
+  params: CreateAdminAppointmentParams
+): Promise<Appointment> {
+
+  const { data, error } = await supabase.rpc(
+    'create_admin_appointment',
+    {
+      p_customer_id: params.customerId,
+
+      p_professional_id: params.professionalId,
+
+      p_service_id: params.serviceId,
+
+      p_starts_at: params.startsAt,
+
+      p_client_notes: params.clientNotes ?? null,
+    }
+  );
+
+  if (error) throw error;
+
+  if (!data) {
+
+    throw new Error(
+      'Não foi possível criar o agendamento administrativo.'
+    );
+
+  }
+
+  return data;
 }
