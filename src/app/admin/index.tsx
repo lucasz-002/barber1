@@ -29,6 +29,7 @@ export default function AdminScreen() {
         'Bloqueios de agenda': './admin/bloqueios',
         'Consultar disponibilidade': './admin/disponibilidade',
         'Agendamentos': '/admin/agendamentos',
+        'Clientes': './admin/clientes',
       }}
     />
   );
