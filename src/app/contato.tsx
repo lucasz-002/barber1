@@ -1,7 +1,7 @@
-
 import { router } from 'expo-router';
+import { useState } from 'react';
 import {
-  ImageBackground,
+  ActivityIndicator,
   Linking,
   Pressable,
   ScrollView,
@@ -11,380 +11,501 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import {
+  useEstablishment,
+} from '@/hooks/use-establishment';
+
 const GOLD = '#C8A45D';
 const DARK = '#0B0B0B';
 const CARD = '#171717';
 const LIGHT = '#F3EFE7';
+const MUTED = '#AAAAAA';
 
-const contact = {
-  address: '',
-  whatsapp: '',
-  instagram: '',
-  phone: '',
-  hours: '',
-};
+interface ContactCardProps {
 
-export default function ContatoScreen() {
-  const { width } = useWindowDimensions();
-  const isWide = width >= 850;
+  number: string;
+  title: string;
+  description: string;
+  action: string;
+  url: string | null;
+  onOpen: (url: string) => void;
 
-  const whatsappUrl = contact.whatsapp
-    ? `https://wa.me/${contact.whatsapp}`
-    : '';
+}
 
-  const mapsUrl = contact.address
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`
-    : '';
+function ContactCard({
 
-  const openLink = async (url: string) => {
-    if (url) {
-      await Linking.openURL(url);
-    }
-  };
+  number,
+  title,
+  description,
+  action,
+  url,
+  onOpen,
+
+}: ContactCardProps) {
 
   return (
-    <ScrollView
-      style={styles.container}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* CABEÇALHO */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.push('/')}>
-          <Text style={styles.logo}>
-            BARBER<Text style={styles.gold}>.</Text>
-          </Text>
-        </Pressable>
 
-        <Pressable onPress={() => router.push('/')}>
-          <Text style={styles.navText}>VOLTAR AO INÍCIO</Text>
-        </Pressable>
-      </View>
+    <View style={styles.card}>
 
-      {/* HERO */}
-      <ImageBackground
-        source={{
-          uri: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1600',
+      <Text style={styles.number}>
+        {number}
+      </Text>
+
+      <Text style={styles.cardTitle}>
+        {title}
+      </Text>
+
+      <Text style={styles.description}>
+        {description}
+      </Text>
+
+      <Pressable
+
+        disabled={!url}
+
+        onPress={() => {
+          if (url) onOpen(url);
         }}
-        style={styles.hero}
-      >
-        <View style={styles.overlay} />
 
-        <View style={styles.heroContent}>
+        style={[
+          styles.outlineButton,
+          !url && styles.disabled,
+        ]}
+
+      >
+
+        <Text style={styles.outlineText}>
+
+          {url ? action : 'INDISPONÍVEL'}
+
+        </Text>
+
+      </Pressable>
+
+    </View>
+
+  );
+
+}
+
+export default function ContactScreen() {
+
+  const { width } = useWindowDimensions();
+
+  const wide = width >= 850;
+
+  const {
+
+    establishment,
+    loading,
+    error,
+    refresh,
+
+    fullAddress,
+    whatsappUrl,
+    instagramUrl,
+    phoneUrl,
+    mapsUrl,
+
+  } = useEstablishment();
+
+  const [linkError, setLinkError] = useState('');
+
+  async function openLink(url: string) {
+
+    setLinkError('');
+
+    try {
+
+      await Linking.openURL(url);
+
+    } catch {
+
+      setLinkError(
+        'Não foi possível abrir este contato.'
+      );
+
+    }
+
+  }
+
+  const contacts = [
+
+    {
+
+      number: '01',
+
+      title: 'WhatsApp',
+
+      description:
+        establishment.whatsapp
+          ? `+${establishment.whatsapp}`
+          : 'Contato ainda não informado.',
+
+      action: 'INICIAR CONVERSA',
+
+      url: whatsappUrl,
+
+    },
+
+    {
+
+      number: '02',
+
+      title: 'Instagram',
+
+      description:
+        establishment.instagram
+          ? `@${establishment.instagram}`
+          : 'Perfil ainda não informado.',
+
+      action: 'ACESSAR INSTAGRAM',
+
+      url: instagramUrl,
+
+    },
+
+    {
+
+      number: '03',
+
+      title: 'Telefone',
+
+      description:
+        establishment.phone ??
+        'Telefone ainda não informado.',
+
+      action: 'LIGAR AGORA',
+
+      url: phoneUrl,
+
+    },
+
+    {
+
+      number: '04',
+
+      title: 'Localização',
+
+      description:
+        fullAddress ||
+        'Endereço ainda não informado.',
+
+      action: 'ABRIR NO MAPA',
+
+      url: mapsUrl,
+
+    },
+
+  ];
+
+  return (
+
+    <ScrollView
+
+      style={styles.screen}
+
+      contentContainerStyle={styles.container}
+
+    >
+
+      <View style={styles.content}>
+
+        <View style={styles.header}>
+
+          <Pressable onPress={() => router.push('/')}>
+
+            <Text style={styles.logo}>
+
+              {establishment.business_name}
+
+              <Text style={{ color: GOLD }}>.</Text>
+
+            </Text>
+
+          </Pressable>
+
+          <Pressable onPress={() => router.push('/')}>
+
+            <Text style={styles.back}>
+              VOLTAR
+            </Text>
+
+          </Pressable>
+
+        </View>
+
+        <View style={styles.hero}>
+
           <Text style={styles.eyebrow}>
             ESTAMOS À SUA DISPOSIÇÃO
           </Text>
 
-          <Text style={styles.heroTitle}>
+          <Text style={styles.title}>
             Entre em contato.
           </Text>
 
-          <Text style={styles.heroDescription}>
-            Tire suas dúvidas, conheça nosso espaço
-            e descubra uma nova experiência de cuidado.
+          <Text style={styles.description}>
+            Fale conosco, esclareça suas dúvidas
+            e conheça nosso estabelecimento.
           </Text>
+
         </View>
-      </ImageBackground>
 
-      {/* INFORMAÇÕES */}
-      <View style={styles.content}>
-        <Text style={styles.eyebrow}>
-          FALE CONOSCO
-        </Text>
+        {loading ? (
 
-        <Text style={styles.sectionTitle}>
-          Será um prazer receber você.
-        </Text>
+          <ActivityIndicator
+            color={GOLD}
+            size="large"
+          />
 
-        <View
-          style={[
+        ) : error ? (
+
+          <View style={styles.card}>
+
+            <Text style={styles.description}>
+              {error}
+            </Text>
+
+            <Pressable
+              style={styles.outlineButton}
+              onPress={refresh}
+            >
+
+              <Text style={styles.outlineText}>
+                TENTAR NOVAMENTE
+              </Text>
+
+            </Pressable>
+
+          </View>
+
+        ) : (
+
+          <View style={[
+
             styles.grid,
-            { flexDirection: isWide ? 'row' : 'column' },
-          ]}
-        >
-          {/* LOCALIZAÇÃO */}
-          <View style={styles.card}>
-            <Text style={styles.number}>01</Text>
 
-            <Text style={styles.cardTitle}>
-              Localização
-            </Text>
+            wide && {
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+            },
 
-            <Text style={styles.cardDescription}>
-              {contact.address || 'Endereço em breve.'}
-            </Text>
+          ]}>
 
-            <Pressable
-              disabled={!mapsUrl}
-              onPress={() => openLink(mapsUrl)}
-              style={[
-                styles.outlineButton,
-                !mapsUrl && styles.disabled,
-              ]}
-            >
-              <Text style={styles.outlineButtonText}>
-                COMO CHEGAR
-              </Text>
-            </Pressable>
+            {contacts.map(contact => (
+
+              <View
+
+                key={contact.number}
+
+                style={{
+                  width: wide ? '48.5%' : '100%',
+                }}
+
+              >
+
+                <ContactCard
+                  {...contact}
+                  onOpen={openLink}
+                />
+
+              </View>
+
+            ))}
+
           </View>
 
-          {/* HORÁRIOS */}
-          <View style={styles.card}>
-            <Text style={styles.number}>02</Text>
+        )}
 
-            <Text style={styles.cardTitle}>
-              Funcionamento
-            </Text>
+        {!!linkError && (
 
-            <Text style={styles.cardDescription}>
-              {contact.hours ||
-                'Horários de funcionamento em breve.'}
-            </Text>
-          </View>
-
-          {/* CONTATO */}
-          <View style={styles.card}>
-            <Text style={styles.number}>03</Text>
-
-            <Text style={styles.cardTitle}>
-              Atendimento
-            </Text>
-
-            <Text style={styles.cardDescription}>
-              {contact.phone ||
-                'Telefone em breve.'}
-            </Text>
-
-            <Pressable
-              disabled={!whatsappUrl}
-              onPress={() => openLink(whatsappUrl)}
-              style={[
-                styles.outlineButton,
-                !whatsappUrl && styles.disabled,
-              ]}
-            >
-              <Text style={styles.outlineButtonText}>
-                WHATSAPP
-              </Text>
-            </Pressable>
-
-            <Pressable
-              disabled={!contact.instagram}
-              onPress={() => openLink(contact.instagram)}
-              style={[
-                styles.outlineButton,
-                !contact.instagram && styles.disabled,
-              ]}
-            >
-              <Text style={styles.outlineButtonText}>
-                INSTAGRAM
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* CHAMADA FINAL */}
-        <View style={styles.cta}>
-          <Text style={styles.eyebrow}>
-            SUA EXPERIÊNCIA COMEÇA AQUI
+          <Text style={{ color: '#F87171' }}>
+            {linkError}
           </Text>
 
-          <Text style={styles.ctaTitle}>
-            Estilo, cuidado e personalidade.
+        )}
+
+        <View style={styles.booking}>
+
+          <Text style={styles.cardTitle}>
+            Pronto para renovar seu estilo?
           </Text>
 
-          <Text style={styles.ctaDescription}>
-            Conheça nossos serviços e encontre
-            o atendimento ideal para você.
+          <Text style={styles.description}>
+            Conheça nossos serviços e escolha
+            o melhor horário para você.
           </Text>
 
           <Pressable
-            style={styles.button}
-            onPress={() => router.push('/servicos')}
+
+            style={styles.goldButton}
+
+            onPress={() =>
+              router.push('/agendamento')
+            }
+
           >
-            <Text style={styles.buttonText}>
-              CONHECER SERVIÇOS
+
+            <Text style={styles.goldButtonText}>
+              AGENDAR HORÁRIO
             </Text>
+
           </Pressable>
+
         </View>
 
-        {/* RODAPÉ */}
-        <View style={styles.footer}>
-          <Text style={styles.logo}>
-            BARBER<Text style={styles.gold}>.</Text>
-          </Text>
+        <Text style={styles.footer}>
 
-          <Text style={styles.footerText}>
-            Excelência em cada detalhe.
-          </Text>
-        </View>
+          {establishment.business_name}
+          {' — '}
+          Todos os direitos reservados.
+
+        </Text>
+
       </View>
+
     </ScrollView>
+
   );
+
 }
 
 const styles = StyleSheet.create({
-  container: {
+
+  screen: {
     flex: 1,
     backgroundColor: DARK,
   },
-  header: {
-    minHeight: 76,
-    paddingHorizontal: 25,
-    flexDirection: 'row',
+
+  container: {
+    padding: 24,
     alignItems: 'center',
+  },
+
+  content: {
+    width: '100%',
+    maxWidth: 1100,
+    gap: 28,
+  },
+
+  header: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 15,
+    paddingVertical: 18,
     borderBottomWidth: 1,
     borderBottomColor: '#292929',
   },
+
   logo: {
     color: LIGHT,
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '900',
-    letterSpacing: 3,
   },
-  gold: {
+
+  back: {
     color: GOLD,
-  },
-  navText: {
-    color: GOLD,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 1,
   },
+
   hero: {
-    minHeight: 380,
-    justifyContent: 'center',
-    backgroundColor: CARD,
+    paddingVertical: 40,
+    gap: 16,
   },
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.72)',
-  },
-  heroContent: {
-    width: '100%',
-    maxWidth: 1200,
-    alignSelf: 'center',
-    padding: 30,
-  },
+
   eyebrow: {
     color: GOLD,
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
     letterSpacing: 3,
-    marginBottom: 15,
+    fontWeight: '700',
   },
-  heroTitle: {
+
+  title: {
     color: LIGHT,
-    fontSize: 46,
-    fontWeight: '900',
-    marginBottom: 20,
-  },
-  heroDescription: {
-    color: '#CCCCCC',
-    fontSize: 16,
-    lineHeight: 26,
-    maxWidth: 550,
-  },
-  content: {
-    width: '100%',
-    maxWidth: 1200,
-    alignSelf: 'center',
-    paddingHorizontal: 25,
-    paddingTop: 65,
-  },
-  sectionTitle: {
-    color: LIGHT,
-    fontSize: 32,
+    fontSize: 42,
     fontWeight: '800',
-    marginBottom: 35,
   },
+
+  description: {
+    color: MUTED,
+    fontSize: 15,
+    lineHeight: 24,
+  },
+
   grid: {
-    gap: 20,
+    gap: 16,
   },
+
   card: {
-    flex: 1,
     backgroundColor: CARD,
-    padding: 28,
     borderWidth: 1,
-    borderColor: '#292929',
-    borderRadius: 8,
-    minHeight: 250,
+    borderColor: '#303030',
+    borderRadius: 12,
+    padding: 25,
+    gap: 16,
+    flex: 1,
   },
+
   number: {
     color: GOLD,
-    fontSize: 35,
-    fontWeight: '300',
-    marginBottom: 20,
+    fontSize: 14,
+    fontWeight: '700',
   },
+
   cardTitle: {
     color: LIGHT,
     fontSize: 24,
     fontWeight: '700',
-    marginBottom: 15,
   },
-  cardDescription: {
-    color: '#AAAAAA',
-    fontSize: 15,
-    lineHeight: 24,
-    marginBottom: 20,
-  },
+
   outlineButton: {
     borderWidth: 1,
     borderColor: GOLD,
-    padding: 14,
+    borderRadius: 7,
+    padding: 15,
     alignItems: 'center',
-    marginTop: 10,
-    borderRadius: 4,
   },
-  outlineButtonText: {
+
+  outlineText: {
     color: GOLD,
-    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1,
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-  cta: {
-    alignItems: 'center',
-    paddingVertical: 85,
-    paddingHorizontal: 15,
-  },
-  ctaTitle: {
-    color: LIGHT,
-    fontSize: 32,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  ctaDescription: {
-    color: '#AAAAAA',
-    fontSize: 15,
-    lineHeight: 24,
-    textAlign: 'center',
-    marginTop: 15,
-    maxWidth: 500,
-  },
-  button: {
-    backgroundColor: GOLD,
-    paddingVertical: 17,
-    paddingHorizontal: 25,
-    borderRadius: 4,
-    marginTop: 25,
-  },
-  buttonText: {
-    color: DARK,
     fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1,
   },
-  footer: {
+
+  disabled: {
+    opacity: 0.35,
+  },
+
+  booking: {
+    backgroundColor: CARD,
+    padding: 28,
+    borderRadius: 12,
+    gap: 18,
+    borderWidth: 1,
+    borderColor: GOLD,
+  },
+
+  goldButton: {
+    backgroundColor: GOLD,
+    padding: 17,
+    borderRadius: 7,
     alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: '#292929',
-    paddingVertical: 40,
   },
-  footerText: {
-    color: '#888888',
-    marginTop: 12,
+
+  goldButtonText: {
+    color: DARK,
+    fontWeight: '800',
+    fontSize: 13,
   },
+
+  footer: {
+    color: MUTED,
+    textAlign: 'center',
+    fontSize: 12,
+    paddingVertical: 24,
+  },
+
 });

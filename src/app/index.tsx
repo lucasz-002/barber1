@@ -1,11 +1,21 @@
 import { router, useFocusEffect } from 'expo-router';
 import type { ComponentRef } from 'react';
 import { useCallback, useRef, useState } from 'react';
+
 import {
-  ActivityIndicator, ImageBackground, LayoutChangeEvent, Pressable,
-  ScrollView, StyleSheet, Text, View, useWindowDimensions,
+  ActivityIndicator,
+  ImageBackground,
+  LayoutChangeEvent,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
 } from 'react-native';
 
+import { useEstablishment } from '@/hooks/use-establishment';
 import ProfessionalCard from '@/components/professional-card';
 import { getPublicProfessionals } from '@/services/team-api';
 import type { PublicProfessional } from '@/types/professional';
@@ -17,8 +27,27 @@ const LIGHT = "#F3EFE7";
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
+  const {
+    establishment,
+    fullAddress,
+    whatsappUrl,
+    instagramUrl,
+    mapsUrl,
+  } = useEstablishment();
 
   const isWide = width >= 850;
+  const [linkError, setLinkError] = useState('');
+
+  async function openLink(url: string | null) {
+    if (!url) return;
+    setLinkError('');
+    try { await Linking.openURL(url);
+    } catch {
+      setLinkError(
+        'Não foi possível abrir este link.'
+      );
+    }
+  }
 
   const [positions, setPositions] = useState<Record<string, number>>({});
 
@@ -69,28 +98,32 @@ export default function HomeScreen() {
     }, [teamReload])
   );
 
-  const services = [
-    {
-      number: "01",
-      title: "Barbearia",
-      description:
-        "Cortes, barba, acabamento e cuidados para valorizar seu estilo.",
-      items: ["Corte masculino", "Barba", "Acabamento"],
-    },
-    {
-      number: "02",
-      title: "Manicure & Pedicure",
-      description: "Cuidados e serviços especializados para mãos e pés.",
-      items: ["Manicure", "Pedicure", "Esmaltação"],
-    },
-    {
-      number: "03",
-      title: "Bebidas",
-      description:
-        "Uma seleção de bebidas para deixar sua experiência ainda melhor.",
-      items: ["Energéticos", "Refrigerantes", "Água"],
-    },
-  ];
+  
+const services = [
+  {
+    number: "01",
+    title: "Barbearia",
+    description:
+      "Cortes, barba, acabamento e cuidados para valorizar seu estilo.",
+    items: [
+      "Corte masculino",
+      "Barba",
+      "Acabamento",
+    ],
+  },
+  {
+    number: "02",
+    title: "Manicure & Pedicure",
+    description:
+      "Cuidados e serviços especializados para mãos e pés.",
+    items: [
+      "Manicure",
+      "Pedicure",
+      "Esmaltação",
+    ],
+  },
+];
+
 
   return (
     <View style={styles.container}>
@@ -99,7 +132,7 @@ export default function HomeScreen() {
         <View style={[styles.header, isWide && styles.headerWide]}>
           <Pressable onPress={() => goTo("inicio")}>
             <Text style={styles.logo}>
-              BARBER<Text style={styles.logoDot}>.</Text>
+              {establishment.business_name}
             </Text>
           </Pressable>
 
@@ -199,7 +232,9 @@ export default function HomeScreen() {
                 key={service.number}
                 style={[
                   styles.serviceCard,
-                  {width: width >= 850 ? '31.5%' : width >= 600 ? '48%' : '100%',},
+                  {
+                    width: width >= 600 ? '48%' : '100%',
+                  },
                 ]}
               >
                 <Text style={styles.cardNumber}>{service.number}</Text>
@@ -466,9 +501,10 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   cards: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 18,
+  flexDirection: "row",
+  flexWrap: "wrap",
+  justifyContent: "space-between",
+  gap: 18,
   },
   serviceCard: {
     backgroundColor: CARD,
