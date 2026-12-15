@@ -1,3 +1,4 @@
+
 import DashboardShell from '@/components/dashboard-shell';
 
 export default function AdminScreen() {
@@ -7,31 +8,32 @@ export default function AdminScreen() {
       description="Gerencie seu estabelecimento em um único lugar."
       items={[
         'Agendamentos',
+        'Novo agendamento',
         'Clientes',
         'Profissionais',
         'Categorias',
         'Serviços',
-        'Produtos',
-        'Vendas',
-        'Financeiro',
+        'Pagamentos',
         'Despesas',
+        'Financeiro',
         'Relatórios',
-        'Configurações',
         'Horários de funcionamento',
         'Bloqueios de agenda',
         'Consultar disponibilidade',
-        'Novo agendamento',
+        'Configurações',
       ]}
       routes={{
-        Profissionais: '/admin/profissionais',
-        Categorias: '/admin/categorias',
-        Serviços: '/admin/servicos',
-        'Horários de funcionamento': '/admin/horarios',
-        'Bloqueios de agenda': './admin/bloqueios',
-        'Consultar disponibilidade': './admin/disponibilidade',
         'Agendamentos': '/admin/agendamentos',
-        'Clientes': './admin/clientes',
-        'Novo agendamento': './admin/novo-agendamento',
+        'Novo agendamento': '/admin/novo-agendamento',
+        'Clientes': '/admin/clientes',
+        'Profissionais': '/admin/profissionais',
+        'Categorias': '/admin/categorias',
+        'Serviços': '/admin/servicos',
+        'Pagamentos': './admin/pagamentos',
+        'Despesas': './admin/despesas',
+        'Horários de funcionamento': '/admin/horarios',
+        'Bloqueios de agenda': '/admin/bloqueios',
+        'Consultar disponibilidade': '/admin/disponibilidade',
       }}
     />
   );

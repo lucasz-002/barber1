@@ -180,3 +180,57 @@ export async function toggleExpenseStatus(
   if (error) throw error;
 
 }
+
+export async function searchExpenses(
+  params: {
+    search?: string;
+    active?: boolean;
+    category?: Expense['category'];
+    limit?: number;
+    offset?: number;
+  } = {}
+): Promise<{
+  items: Expense[];
+  total: number;
+}> {
+
+  const limit = params.limit ?? 20;
+  const offset = params.offset ?? 0;
+
+  let query = supabase
+    .from('expenses')
+    .select('*', { count: 'exact' });
+
+  if (params.active !== undefined) {
+    query = query.eq('active', params.active);
+  }
+
+  if (params.category) {
+    query = query.eq('category', params.category);
+  }
+
+  const search = params.search?.trim();
+
+  if (search) {
+    query = query.ilike(
+      'description',
+      `%${search.replace(/[\\%_]/g, '\\$&')}%`
+    );
+  }
+
+  const { data, error, count } = await query
+    .order('paid_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (error) throw error;
+
+  return {
+    items: ((data ?? []) as Expense[]).map(item => ({
+      ...item,
+      amount: Number(item.amount),
+    })),
+    total: count ?? 0,
+  };
+
+}
