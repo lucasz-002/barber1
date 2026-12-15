@@ -13,6 +13,7 @@ export default function ClienteScreen() {
       ]}
       routes={{
         'Novo agendamento': '/agendamento',
+        'Meu perfil': '/cliente/perfil',
       }}
     />
   );
