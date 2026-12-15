@@ -1,157 +1,85 @@
 import { supabase } from '@/lib/supabase';
 
 import type {
-
-  ProfessionalCustomer,
-
   ProfessionalCustomersParams,
-
-  ProfessionalCustomersSummary,
-
+  ProfessionalCustomersResult,
   ProfessionalCustomerHistoryItem,
-
-  ProfessionalCustomerHistoryParams,
-
 } from '@/types/professional-customer';
-
-// CONSULTAR CLIENTES ATENDIDOS
 
 export async function getProfessionalCustomers(
   params: ProfessionalCustomersParams = {}
-): Promise<ProfessionalCustomer[]> {
+): Promise<ProfessionalCustomersResult> {
 
   const { data, error } = await supabase.rpc(
-
-    'get_professional_customers',
-
+    'get_professional_customer_portfolio',
     {
-
       p_search: params.search ?? '',
-
       p_sort: params.sort ?? 'recent',
-
+      p_recurring: params.recurring ?? false,
       p_limit: params.limit ?? 30,
-
       p_offset: params.offset ?? 0,
-
     }
-
   );
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
-  const rows =
-    (data ?? []) as ProfessionalCustomer[];
-
-  return rows.map((item) => ({
-
-    ...item,
-
-    completed_appointments:
-      Number(item.completed_appointments),
-
-    completed_service_value:
-      Number(item.completed_service_value),
-
-    total_count:
-      Number(item.total_count),
-
-  }));
-
-}
-
-// CONSULTAR INDICADORES DOS CLIENTES
-
-export async function getProfessionalCustomersSummary():
-  Promise<ProfessionalCustomersSummary> {
-
-  const { data, error } = await supabase.rpc(
-
-    'get_professional_customers_summary'
-
-  );
-
-  if (error) {
-    throw error;
-  }
-
-  const summary = data?.[0];
-
-  if (!summary) {
-
+  if (!data) {
     throw new Error(
-      'Não foi possível consultar os indicadores dos clientes.'
+      'Não foi possível carregar os clientes.'
     );
-
   }
+
+  const result = data as ProfessionalCustomersResult;
 
   return {
+    customers: result.customers.map(item => ({
+      ...item,
+      total_appointments:
+        Number(item.total_appointments),
+    })),
 
-    total_customers:
-      Number(summary.total_customers),
+    total_count: Number(result.total_count),
 
-    recurring_customers:
-      Number(summary.recurring_customers),
+    summary: {
+      total_customers:
+        Number(result.summary.total_customers),
 
-    single_visit_customers:
-      Number(summary.single_visit_customers),
+      recurring_customers:
+        Number(result.summary.recurring_customers),
 
-    total_completed_appointments:
-      Number(summary.total_completed_appointments),
+      total_appointments:
+        Number(result.summary.total_appointments),
 
-    average_appointments_per_customer:
-      Number(
-        summary.average_appointments_per_customer
-      ),
-
+      average_appointments:
+        Number(result.summary.average_appointments),
+    },
   };
-
 }
 
-// CONSULTAR HISTÓRICO INDIVIDUAL
-
 export async function getProfessionalCustomerHistory(
-  params: ProfessionalCustomerHistoryParams
+  customerId: string,
+  limit = 30,
+  offset = 0
 ): Promise<ProfessionalCustomerHistoryItem[]> {
 
   const { data, error } = await supabase.rpc(
-
-    'get_professional_customer_history',
-
+    'get_professional_customer_portfolio_history',
     {
-
-      p_customer_id: params.customerId,
-
-      p_limit: params.limit ?? 30,
-
-      p_offset: params.offset ?? 0,
-
+      p_customer_id: customerId,
+      p_limit: limit,
+      p_offset: offset,
     }
-
   );
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
   const rows =
     (data ?? []) as ProfessionalCustomerHistoryItem[];
 
-  return rows.map((item) => ({
-
+  return rows.map(item => ({
     ...item,
-
-    service_price:
-      Number(item.service_price),
-
-    duration_minutes:
-      Number(item.duration_minutes),
-
-    total_count:
-      Number(item.total_count),
-
+    service_price: Number(item.service_price),
+    duration_minutes: Number(item.duration_minutes),
+    total_count: Number(item.total_count),
   }));
-
 }

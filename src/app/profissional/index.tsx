@@ -14,7 +14,9 @@ export default function ProfissionalScreen() {
       ]}
       routes={{
         'Minha agenda': '/profissional/agenda',
-        'Histórico': './profissional/historico',
+        'Meus atendimentos': '/profissional/agenda',
+        'Meus clientes': './profissional/clientes',
+        'Histórico': '/profissional/historico',
       }}
     />
   );
