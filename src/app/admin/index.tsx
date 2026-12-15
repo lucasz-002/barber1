@@ -1,4 +1,3 @@
-
 import DashboardShell from '@/components/dashboard-shell';
 
 export default function AdminScreen() {
@@ -29,8 +28,10 @@ export default function AdminScreen() {
         'Profissionais': '/admin/profissionais',
         'Categorias': '/admin/categorias',
         'Serviços': '/admin/servicos',
-        'Pagamentos': './admin/pagamentos',
-        'Despesas': './admin/despesas',
+        'Pagamentos': '/admin/pagamentos',
+        'Despesas': '/admin/despesas',
+        'Financeiro': '/admin/financeiro',
+        'Relatórios': '/admin/relatorios',
         'Horários de funcionamento': '/admin/horarios',
         'Bloqueios de agenda': '/admin/bloqueios',
         'Consultar disponibilidade': '/admin/disponibilidade',
