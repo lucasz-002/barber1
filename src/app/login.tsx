@@ -1,5 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useEstablishment } from '@/hooks/use-establishment';
 import { getDashboardRoute } from '@/lib/auth-routes';
 import {
     ActivityIndicator,
@@ -23,53 +24,48 @@ export default function LoginScreen() {
   const { redirect } = useLocalSearchParams<{
     redirect?: string;
   }>();
+  const { establishment } = useEstablishment();
+  const loginLock = useRef(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  async function handleLogin() {
+    if (loginLock.current) return;
+    setError('');
 
-async function handleLogin() {
-  setError('');
-
-  if (!email.trim() || !password) {
-    setError('Preencha o e-mail e a senha.');
-    return;
-  }
-
-  setSubmitting(true);
-
-  try {
-    await signIn(email, password);
-  } catch (err) {
-    const message =
-      err instanceof Error
-        ? err.message
-        : 'Erro desconhecido';
-
-    console.error('Erro de autenticação:', message);
-
-    if (message.includes('Email not confirmed')) {
-      setError(
-        'Confirme seu e-mail antes de entrar na conta.'
-      );
-    } else if (message.includes('Invalid login credentials')) {
-      setError('E-mail ou senha incorretos.');
-    } else if (message.toLowerCase().includes('rate limit')) {
-      setError(
-        'Muitas tentativas. Aguarde alguns minutos.'
-      );
-    } else if (message.includes('Failed to fetch')) {
-      setError('Erro de conexão com o servidor.');
-    } else {
-      setError(`Erro de autenticação: ${message}`);
+    if (!email.trim() || !password) {
+      setError('Preencha o e-mail e a senha.');
+      return;
     }
-  } finally {
-    setSubmitting(false);
-  }
-}
 
+    loginLock.current = true;
+    setSubmitting(true);
+
+    try {
+      await signIn(email, password);
+      setPassword('');
+    } catch (err) {
+      const message = err instanceof Error ? err.message.toLowerCase() : '';
+
+      if (message.includes('email not confirmed')) {
+        setError('Confirme seu e-mail antes de entrar na conta.');
+      } else if (message.includes('invalid login credentials')) {
+        setError('E-mail ou senha incorretos.');
+      } else if (message.includes('rate limit')) {
+        setError('Muitas tentativas. Aguarde alguns minutos.');
+      } else if (message.includes('failed to fetch')) {
+        setError('Erro de conexão com o servidor.');
+      } else {
+        setError('Não foi possível entrar na conta. Tente novamente.');
+      }
+    } finally {
+      loginLock.current = false;
+      setSubmitting(false);
+    }
+  }
 
   async function handleLogout() {
     try {
@@ -81,19 +77,13 @@ async function handleLogin() {
     }
   }
   
-if (!loading && session && profile) {
+  if (!loading && session && profile) {
+    if (profile.role === 'client' && redirect === 'agendamento') {
+      return <Redirect href="/agendamento" />;
+    }
 
-  if (
-    profile.role === 'client' &&
-    redirect === 'agendamento'
-  ) {
-    return <Redirect href="/agendamento" />;
+    return <Redirect href={getDashboardRoute(profile.role)} />;
   }
-
-  return (
-    <Redirect href={getDashboardRoute(profile.role)} />
-  );
-}
 
   return (
     <ScrollView
@@ -104,7 +94,7 @@ if (!loading && session && profile) {
       <View style={styles.header}>
         <Pressable onPress={() => router.push('/')}>
           <Text style={styles.logo}>
-            BARBER<Text style={styles.gold}>.</Text>
+            {establishment.business_name}<Text style={styles.gold}>.</Text>
           </Text>
         </Pressable>
 
@@ -130,7 +120,7 @@ if (!loading && session && profile) {
               <Text style={styles.description}>
                 {profile
                   ? `Tipo de acesso: ${profile.role}`
-                  : profileError || 'Perfil indisponível.'}
+                  : profileError ? 'Não foi possível carregar seu perfil.' : 'Perfil indisponível.'}
               </Text>
 
               {error ? (
@@ -168,6 +158,7 @@ if (!loading && session && profile) {
                 autoCorrect={false}
                 keyboardType="email-address"
                 autoComplete="email"
+                editable={!submitting}
               />
 
               <Text style={styles.label}>Senha</Text>
@@ -182,16 +173,29 @@ if (!loading && session && profile) {
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                   autoComplete="current-password"
+                  autoCorrect={false}
+                  editable={!submitting}
                 />
 
                 <Pressable
-                  onPress={() => setShowPassword(!showPassword)}
+                  disabled={submitting}
+                  onPress={() => setShowPassword((value) => !value)}
                 >
                   <Text style={styles.link}>
                     {showPassword ? 'Ocultar' : 'Mostrar'}
                   </Text>
                 </Pressable>
               </View>
+
+              <Pressable
+                disabled={submitting}
+                onPress={() => router.push('./recuperar-senha')}
+                style={{ marginTop: 15, alignSelf: 'flex-end' }}
+              >
+                <Text style={styles.link}>
+                  Esqueci minha senha
+                </Text>
+              </Pressable>
 
               {error ? (
                 <Text style={styles.error}>{error}</Text>
@@ -220,7 +224,8 @@ if (!loading && session && profile) {
                 </Text>
 
                 <Pressable
-                  onPress={() => router.push('./cadastro')}
+                  disabled={submitting}
+                  onPress={() => router.push('/cadastro')}
                 >
                   <Text style={styles.link}>Cadastre-se</Text>
                 </Pressable>
@@ -231,7 +236,7 @@ if (!loading && session && profile) {
       </View>
 
       <Text style={styles.footer}>
-        BARBER. — Excelência em cada detalhe.
+        {establishment.business_name} — Excelência em cada detalhe.
       </Text>
     </ScrollView>
   );

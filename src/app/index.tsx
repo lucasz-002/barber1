@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   ImageBackground,
   LayoutChangeEvent,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,8 +14,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-import { useEstablishment } from '@/hooks/use-establishment';
 import ProfessionalCard from '@/components/professional-card';
+import { useEstablishment } from '@/hooks/use-establishment';
 import { getPublicProfessionals } from '@/services/team-api';
 import type { PublicProfessional } from '@/types/professional';
 
@@ -27,28 +26,9 @@ const LIGHT = "#F3EFE7";
 
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
-  const {
-    establishment,
-    fullAddress,
-    whatsappUrl,
-    instagramUrl,
-    mapsUrl,
-  } = useEstablishment();
+  const { establishment } = useEstablishment();
 
   const isWide = width >= 850;
-  const [linkError, setLinkError] = useState('');
-
-  async function openLink(url: string | null) {
-    if (!url) return;
-    setLinkError('');
-    try { await Linking.openURL(url);
-    } catch {
-      setLinkError(
-        'Não foi possível abrir este link.'
-      );
-    }
-  }
-
   const [positions, setPositions] = useState<Record<string, number>>({});
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -99,30 +79,30 @@ export default function HomeScreen() {
   );
 
   
-const services = [
-  {
-    number: "01",
-    title: "Barbearia",
-    description:
-      "Cortes, barba, acabamento e cuidados para valorizar seu estilo.",
-    items: [
-      "Corte masculino",
-      "Barba",
-      "Acabamento",
-    ],
-  },
-  {
-    number: "02",
-    title: "Manicure & Pedicure",
-    description:
-      "Cuidados e serviços especializados para mãos e pés.",
-    items: [
-      "Manicure",
-      "Pedicure",
-      "Esmaltação",
-    ],
-  },
-];
+  const services = [
+    {
+      number: "01",
+      title: "Barbearia",
+      description:
+        "Cortes, barba, acabamento e cuidados para valorizar seu estilo.",
+      items: [
+        "Corte masculino",
+        "Barba",
+        "Acabamento",
+      ],
+    },
+    {
+      number: "02",
+      title: "Manicure & Pedicure",
+      description:
+        "Cuidados e serviços especializados para mãos e pés.",
+      items: [
+        "Manicure",
+        "Pedicure",
+        "Esmaltação",
+      ],
+    },
+  ];
 
 
   return (
@@ -143,20 +123,20 @@ const services = [
             <Pressable onPress={() => router.push('/servicos')}>
               <Text style={styles.navText}>Serviços</Text>
             </Pressable>
-            <Pressable onPress={() => router.push('./equipe')}>
+            <Pressable onPress={() => router.push('/equipe')}>
               <Text style={styles.navText}>Nossa equipe</Text>
             </Pressable>
-            <Pressable onPress={() => router.push('./contato')}>
+            <Pressable onPress={() => router.push('/contato')}>
               <Text style={styles.navText}>Contato</Text>
             </Pressable>
-            <Pressable onPress={() => router.push('./login')}>
+            <Pressable onPress={() => router.push('/login')}>
               <Text style={styles.navText}>Entrar</Text>
             </Pressable>
           </View>
 
           <Pressable
             style={styles.headerButton}
-            onPress={() => router.push('./agendamento')}
+            onPress={() => router.push('/agendamento')}
           >
             <Text style={styles.headerButtonText}>AGENDAR HORÁRIO</Text>
           </Pressable>
@@ -200,19 +180,16 @@ const services = [
               <Text style={styles.heroFooterText}>
                 SUA EXPERIÊNCIA COMEÇA AQUI
               </Text>
-              <Text style={styles.heroFooterText}>01 / 03</Text>
             </View>
           </ImageBackground>
         </View>
 
         {/* INTRODUÇÃO */}
         <View style={styles.intro}>
-          <Text style={styles.eyebrow}>BEM-VINDO AO BARBER.</Text>
+          <Text style={styles.eyebrow}>BEM-VINDO AO {establishment.business_name.toUpperCase()}.</Text>
           <Text style={styles.introTitle}>Cuidado em cada detalhe.</Text>
           <Text style={styles.introDescription}>
-            Reunimos diferentes serviços em um só lugar, com profissionais
-            preparados para oferecer qualidade, conforto e atenção em cada
-            atendimento.
+            {establishment.description}
           </Text>
         </View>
 
@@ -223,7 +200,7 @@ const services = [
               <Text style={styles.eyebrow}>O QUE OFERECEMOS</Text>
               <Text style={styles.sectionTitle}>Nossos serviços</Text>
             </View>
-            <Text style={styles.sectionNumber}>01 — 03</Text>
+            <Text style={styles.sectionNumber}>01 — {String(services.length).padStart(2, '0')}</Text>
           </View>
 
           <View style={styles.cards}>
@@ -306,28 +283,31 @@ const services = [
             Pronto para sua próxima experiência?
           </Text>
           <Text style={styles.contactDescription}>
-            Em breve, você poderá escolher seu serviço e profissional e realizar
-            seu agendamento diretamente pelo site.
+            Escolha seu serviço, profissional e horário. Realize seu agendamento
+            diretamente pelo site, de forma rápida e prática.
           </Text>
 
-          <View style={styles.contactButton}>
+          <Pressable
+            style={styles.contactButton}
+            onPress={() => router.push('/agendamento')}
+          >
             <Text style={styles.contactButtonText}>
-              AGENDAMENTO ONLINE EM BREVE
+              AGENDAR MEU HORÁRIO
             </Text>
-          </View>
+          </Pressable>
         </View>
 
         {/* RODAPÉ */}
         <View style={styles.footer}>
           <Text style={styles.logo}>
-            BARBER<Text style={styles.logoDot}>.</Text>
+            {establishment.business_name}<Text style={styles.logoDot}>.</Text>
           </Text>
           <Text style={styles.footerText}>
             Cuidado, qualidade e estilo em um só lugar.
           </Text>
           <View style={styles.footerLine} />
           <Text style={styles.copyright}>
-            © {new Date().getFullYear()} BARBER. Todos os direitos reservados.
+            © {new Date().getFullYear()} {establishment.business_name}. Todos os direitos reservados.
           </Text>
         </View>
       </ScrollView>
@@ -501,10 +481,10 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   cards: {
-  flexDirection: "row",
-  flexWrap: "wrap",
-  justifyContent: "space-between",
-  gap: 18,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 18,
   },
   serviceCard: {
     backgroundColor: CARD,

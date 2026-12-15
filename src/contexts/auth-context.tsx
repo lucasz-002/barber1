@@ -1,9 +1,10 @@
-
 import {
   createContext,
   useContext,
   useEffect,
   useState,
+  useCallback,
+  useRef,
 } from 'react';
 
 import type { ReactNode } from 'react';
@@ -31,6 +32,7 @@ interface AuthContextData {
   ) => Promise<boolean>;
 
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextData | undefined>(
@@ -47,16 +49,17 @@ export function AuthProvider({
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    let requestId = 0;
+  const active = useRef(false);
+  const requestId = useRef(0);
+  const sessionRef = useRef<Session | null>(null);
 
-    async function loadSession(
-      currentSession: Session | null
-    ) {
-      const currentRequest = ++requestId;
+  const loadSession = useCallback(
+    async (currentSession: Session | null) => {
+      if (!active.current) return;
 
-      if (!active) return;
+      const currentRequest = ++requestId.current;
+
+      sessionRef.current = currentSession;
 
       setLoading(true);
       setSession(currentSession);
@@ -68,47 +71,84 @@ export function AuthProvider({
 
         const { data, error } = await supabase
           .from('profiles')
-          .select('*')
+          .select(
+            'id, full_name, phone, avatar_url, role, created_at, updated_at'
+          )
           .eq('id', currentSession.user.id)
           .single();
 
-        if (!active || currentRequest !== requestId) return;
+        if (
+          !active.current ||
+          currentRequest !== requestId.current
+        ) return;
 
         if (error) throw error;
 
         setProfile(data as Profile);
-      } catch (error) {
-        if (active && currentRequest === requestId) {
+      } catch {
+        if (
+          active.current &&
+          currentRequest === requestId.current
+        ) {
           setProfileError(
-            error instanceof Error
-              ? error.message
-              : 'Não foi possível carregar o perfil.'
+            'Não foi possível carregar seu perfil.'
           );
         }
       } finally {
-        if (active && currentRequest === requestId) {
+        if (
+          active.current &&
+          currentRequest === requestId.current
+        ) {
           setLoading(false);
         }
       }
-    }
+    },
+    []
+  );
+
+  useEffect(() => {
+  requestId.current++;
+  active.current = true;
+
+    const timers = new Set<ReturnType<typeof setTimeout>>();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
-      (_event, currentSession) => {
-        setTimeout(() => {
-          if (active) {
-            void loadSession(currentSession);
+      (event, currentSession) => {
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+
+          if (!active.current) return;
+
+          const sameUser =
+            currentSession &&
+            sessionRef.current?.user.id ===
+              currentSession.user.id;
+
+          if (
+            event === 'TOKEN_REFRESHED' &&
+            sameUser
+          ) {
+            sessionRef.current = currentSession;
+            setSession(currentSession);
+            return;
           }
+
+          void loadSession(currentSession);
         }, 0);
+
+        timers.add(timer);
       }
     );
 
     return () => {
-      active = false;
+      active.current = false;
+
+      timers.forEach((timer) => clearTimeout(timer));
       subscription.unsubscribe();
     };
-  }, []);
+  }, [loadSession]);
 
   async function signIn(
     email: string,
@@ -148,6 +188,12 @@ export function AuthProvider({
     const { error } = await supabase.auth.signOut();
 
     if (error) throw error;
+
+    await loadSession(null);
+  }
+
+  async function refreshProfile() {
+    await loadSession(sessionRef.current);
   }
 
   return (
@@ -160,6 +206,7 @@ export function AuthProvider({
         signIn,
         signUp,
         signOut,
+        refreshProfile,
       }}
     >
       {children}
