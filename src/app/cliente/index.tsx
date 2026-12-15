@@ -13,6 +13,8 @@ export default function ClienteScreen() {
       ]}
       routes={{
         'Novo agendamento': '/agendamento',
+        'Meus agendamentos': '/cliente/agendamentos',
+        'Histórico de atendimentos': '/cliente/historico',
         'Meu perfil': '/cliente/perfil',
       }}
     />
