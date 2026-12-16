@@ -1,3 +1,4 @@
+
 import { supabase } from '@/lib/supabase';
 
 import type {
@@ -95,6 +96,33 @@ export async function reverseServicePayment(
 
 }
 
+// NORMALIZAR DESPESA
+
+function normalizeExpense(item: Expense): Expense {
+
+  return {
+    ...item,
+    amount: Number(item.amount),
+    version: Number(item.version),
+  };
+
+}
+
+// IDENTIFICAR CONFLITO DE VERSÃO
+
+export function isExpenseConflict(
+  error: unknown
+): boolean {
+
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'PT409'
+  );
+
+}
+
 // LISTAR DESPESAS
 
 export async function getExpenses(
@@ -112,10 +140,7 @@ export async function getExpenses(
   if (error) throw error;
 
   return ((data ?? []) as Expense[])
-    .map(item => ({
-      ...item,
-      amount: Number(item.amount),
-    }));
+    .map(normalizeExpense);
 
 }
 
@@ -125,18 +150,25 @@ export async function createExpense(
   expense: ExpenseFormData
 ): Promise<Expense> {
 
-  const { data, error } = await supabase
-    .from('expenses')
-    .insert(expense)
-    .select('*')
-    .single();
+  const { data, error } = await supabase.rpc(
+    'create_expense',
+    {
+      p_description: expense.description,
+      p_category: expense.category,
+      p_amount: expense.amount,
+      p_payment_method: expense.payment_method,
+      p_paid_at: expense.paid_at,
+      p_notes: expense.notes ?? null,
+    }
+  );
 
   if (error) throw error;
 
-  return {
-    ...data,
-    amount: Number(data.amount),
-  } as Expense;
+  if (!data) {
+    throw new Error('Despesa não cadastrada.');
+  }
+
+  return normalizeExpense(data as Expense);
 
 }
 
@@ -144,22 +176,31 @@ export async function createExpense(
 
 export async function updateExpense(
   id: string,
-  expense: ExpenseFormData
+  expense: ExpenseFormData,
+  expectedVersion: number
 ): Promise<Expense> {
 
-  const { data, error } = await supabase
-    .from('expenses')
-    .update(expense)
-    .eq('id', id)
-    .select('*')
-    .single();
+  const { data, error } = await supabase.rpc(
+    'update_expense',
+    {
+      p_expense_id: id,
+      p_expected_version: expectedVersion,
+      p_description: expense.description,
+      p_category: expense.category,
+      p_amount: expense.amount,
+      p_payment_method: expense.payment_method,
+      p_paid_at: expense.paid_at,
+      p_notes: expense.notes ?? null,
+    }
+  );
 
   if (error) throw error;
 
-  return {
-    ...data,
-    amount: Number(data.amount),
-  } as Expense;
+  if (!data) {
+    throw new Error('Despesa não atualizada.');
+  }
+
+  return normalizeExpense(data as Expense);
 
 }
 
@@ -167,19 +208,24 @@ export async function updateExpense(
 
 export async function toggleExpenseStatus(
   id: string,
-  active: boolean
+  active: boolean,
+  expectedVersion: number
 ): Promise<void> {
 
-  const { error } = await supabase
-    .from('expenses')
-    .update({ active })
-    .eq('id', id)
-    .select('id')
-    .single();
+  const { error } = await supabase.rpc(
+    'toggle_expense_status',
+    {
+      p_expense_id: id,
+      p_active: active,
+      p_expected_version: expectedVersion,
+    }
+  );
 
   if (error) throw error;
 
 }
+
+// PESQUISAR DESPESAS
 
 export async function searchExpenses(
   params: {
@@ -226,10 +272,8 @@ export async function searchExpenses(
   if (error) throw error;
 
   return {
-    items: ((data ?? []) as Expense[]).map(item => ({
-      ...item,
-      amount: Number(item.amount),
-    })),
+    items: ((data ?? []) as Expense[])
+      .map(normalizeExpense),
     total: count ?? 0,
   };
 

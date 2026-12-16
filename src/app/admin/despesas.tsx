@@ -24,6 +24,7 @@ import {
   createExpense,
   updateExpense,
   toggleExpenseStatus,
+  isExpenseConflict,
 } from '@/services/finance-api';
 
 import {
@@ -370,7 +371,11 @@ export default function ExpensesScreen() {
 
       if (editing) {
 
-        await updateExpense(editing.id, payload);
+      await updateExpense(
+        editing.id,
+        payload,
+        editing.version
+      );
 
         setSuccess('Despesa atualizada com sucesso!');
 
@@ -389,12 +394,22 @@ export default function ExpensesScreen() {
 
     } catch (err) {
 
-      setFormError(
-        getErrorMessage(err) +
-        ' Confira a lista antes de repetir o cadastro.'
-      );
+  if (isExpenseConflict(err)) {
 
-    } finally {
+    setFormError(
+      'Esta despesa foi alterada em outra sessão. ' +
+      'Volte para a lista e confira a situação atual.'
+    );
+
+    refresh();
+
+  } else {
+
+    setFormError(getErrorMessage(err));
+
+  }
+
+} finally {
 
       saveLock.current = false;
       setSaving(false);
@@ -415,7 +430,8 @@ export default function ExpensesScreen() {
 
       await toggleExpenseStatus(
         statusTarget.id,
-        !statusTarget.active
+        !statusTarget.active,
+        statusTarget.version
       );
 
       setSuccess(
@@ -430,9 +446,30 @@ export default function ExpensesScreen() {
 
     } catch (err) {
 
-      setFormError(getErrorMessage(err));
+  if (isExpenseConflict(err)) {
 
-    } finally {
+    setFormError(
+      'Esta despesa foi alterada em outra sessão. ' +
+      'Feche esta janela e abra a despesa novamente ' +
+      'para conferir os dados atualizados.'
+    );
+
+    refresh();
+
+  } else {
+
+    setFormError(
+      getErrorMessage(err) +
+      (
+        editing
+          ? ' Confira os dados antes de tentar novamente.'
+          : ' Confira a lista antes de repetir o cadastro.'
+      )
+    );
+
+  }
+
+} finally {
 
       saveLock.current = false;
       setSaving(false);

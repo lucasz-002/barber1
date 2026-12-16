@@ -112,5 +112,6 @@ export interface Expense extends ExpenseFormData {
   created_at: string;
   updated_at: string;
   active: boolean;
+  version: number;
 
 }
