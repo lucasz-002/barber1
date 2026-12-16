@@ -1,17 +1,15 @@
-
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import {
   ActivityIndicator,
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-
+import OptimizedBackground from '@/components/optimized-background';
 import { getPublicCategories } from '@/services/catalog-api';
 import type { Category } from '@/types/service';
 
@@ -23,9 +21,10 @@ const MUTED = '#AAAAAA';
 
 const images: Record<string, string> = {
   barbearia:
-    'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000',
+    'https://images.unsplash.com/photo-1503951914875-452162b0f3f1',
+
   manicure:
-    'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=1000',
+    'https://images.unsplash.com/photo-1604654894610-df63bc536371',
 };
 
 export default function ServicesScreen() {
@@ -36,7 +35,7 @@ export default function ServicesScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      
+
       setLoading(true);
       setError('');
 
@@ -130,22 +129,28 @@ export default function ServicesScreen() {
                     })
                   }
                 >
-                  <View style={styles.imageArea}>
-                    {images[category.slug] ? (
-                      <ImageBackground
-                        source={{
-                          uri: images[category.slug],
-                        }}
-                        style={StyleSheet.absoluteFill}
-                      >
-                        <View style={styles.overlay} />
-                      </ImageBackground>
-                    ) : (
-                      <Text style={styles.placeholder}>
-                        BARBER.
-                      </Text>
-                    )}
-                  </View>
+                  
+                <View style={styles.imageArea}>
+                  {images[category.slug] ? (
+                    <OptimizedBackground
+                      source={{
+                        uri: images[category.slug],
+                      }}
+                      style={StyleSheet.absoluteFill}
+                      maxWidth={800}
+                      quality={75}
+                      priority="normal"
+                      transition={180}
+                    >
+                      <View style={styles.overlay} />
+                    </OptimizedBackground>
+                  ) : (
+                    <Text style={styles.placeholder}>
+                      BARBER.
+                    </Text>
+                  )}
+                </View>
+
 
                   <View style={styles.cardContent}>
                     <Text style={styles.cardTitle}>

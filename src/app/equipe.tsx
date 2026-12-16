@@ -3,7 +3,6 @@ import { useCallback, useRef, useState } from 'react';
 
 import {
   ActivityIndicator,
-  ImageBackground,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,7 +10,7 @@ import {
   Pressable,
   useWindowDimensions,
 } from 'react-native';
-
+import OptimizedBackground from '@/components/optimized-background';
 import ProfessionalCard from '@/components/professional-card';
 
 import {
@@ -148,13 +147,19 @@ export default function EquipeScreen() {
         </Pressable>
       </View>
 
-      <ImageBackground
-        source={{
-          uri: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1600',
-        }}
-        style={styles.hero}
-        imageStyle={{ opacity: 0.35 }}
-      >
+     
+<OptimizedBackground
+  source={{
+    uri: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1',
+  }}
+  style={styles.hero}
+  imageStyle={{ opacity: 0.35 }}
+  priority="high"
+  maxWidth={1800}
+  quality={80}
+  transition={0}
+>
+
         <View style={styles.heroContent}>
           <Text style={styles.eyebrow}>
             QUEM FAZ ACONTECER
@@ -175,7 +180,7 @@ export default function EquipeScreen() {
             experiência especial.
           </Text>
         </View>
-      </ImageBackground>
+      </OptimizedBackground>
 
       <View
         style={[

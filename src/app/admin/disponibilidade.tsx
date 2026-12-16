@@ -9,7 +9,6 @@ import {
 
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,7 +16,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-
+import ProfessionalAvatar from '@/components/professional-avatar';
 import { DateTime } from 'luxon';
 
 import {
@@ -704,15 +703,15 @@ export default function AdminAvailabilityScreen() {
                           professional.id
                         )
                       }
-                    >
-                      {professional.image_url ? (
-                        <Image
-                          source={{
-                            uri: professional.image_url,
-                          }}
-                          style={styles.avatar}
-                        />
-                      ) : (
+                    >                
+                      <ProfessionalAvatar
+                        name={professional.name}
+                        imageUrl={professional.image_url}
+                        imageStyle={styles.avatar}
+                        placeholderStyle={styles.avatarPlaceholder}
+                        initialStyle={styles.initial}
+                      />
+                      
                         <View
                           style={styles.avatarPlaceholder}
                         >
@@ -722,7 +721,6 @@ export default function AdminAvailabilityScreen() {
                               .toUpperCase()}
                           </Text>
                         </View>
-                      )}
 
                       <View style={styles.flex}>
                         <Text style={styles.itemTitle}>

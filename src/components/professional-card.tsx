@@ -1,15 +1,13 @@
-
 import { router } from 'expo-router';
 import { useState } from 'react';
 
 import {
-  Image,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-
+import OptimizedImage from '@/components/optimized-image';
 import type {
   PublicProfessional,
 } from '@/types/professional';
@@ -52,17 +50,25 @@ export default function ProfessionalCard({
         ]}
       >
         {hasImage ? (
-          <Image
-            source={{
-              uri: professional.image_url!,
-            }}
-            style={styles.image}
-            resizeMode="cover"
-            accessibilityLabel={professional.name}
-            onError={() =>
-              setFailedImage(professional.image_url)
-            }
-          />
+          
+        <OptimizedImage
+          key={professional.image_url}
+          source={{
+            uri: professional.image_url!,
+          }}
+          style={styles.image}
+          contentFit="cover"
+          accessibilityLabel={professional.name}
+          accessible
+          maxWidth={1200}
+          quality={80}
+          priority="low"
+          transition={180}
+          onError={() =>
+            setFailedImage(professional.image_url)
+          }
+        />
+
         ) : (
           <View style={styles.placeholder}>
             <View style={styles.initialCircle}>

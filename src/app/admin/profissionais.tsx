@@ -6,7 +6,6 @@ import ProfessionalHoursModal from '@/components/professional-hours-modal';
 import ProfessionalBreaksModal from '@/components/professional-breaks-modal';
 import {
   ActivityIndicator,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -16,7 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-
+import ProfessionalAvatar from '@/components/professional-avatar';
 import {
   createProfessional,
   getProfessionals,
@@ -393,14 +392,13 @@ export default function AdminProfessionalsScreen() {
                   style={styles.card}
                 >
                   <View style={styles.cardHeader}>
-                    {professional.image_url ? (
-                      <Image
-                        source={{
-                          uri: professional.image_url,
-                        }}
-                        style={styles.avatar}
+                      <ProfessionalAvatar
+                        name={professional.name}
+                        imageUrl={professional.image_url}
+                        imageStyle={styles.avatar}
+                        placeholderStyle={styles.avatarPlaceholder}
+                        initialStyle={styles.initial}
                       />
-                    ) : (
                       <View
                         style={styles.avatarPlaceholder}
                       >
@@ -410,7 +408,6 @@ export default function AdminProfessionalsScreen() {
                             .toUpperCase()}
                         </Text>
                       </View>
-                    )}
 
                     <View style={styles.cardInfo}>
                       <Text style={styles.name}>

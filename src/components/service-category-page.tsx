@@ -1,6 +1,5 @@
 import { Link } from 'expo-router';
 import {
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,7 +7,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-
+import OptimizedBackground from '@/components/optimized-background';
 type ServiceItem = {
   name: string;
   description: string;
@@ -48,14 +47,21 @@ export default function ServiceCategoryPage({
         </Link>
       </View>
 
-      <ImageBackground source={{ uri: image }} style={styles.hero}>
+      <OptimizedBackground
+        source={{ uri: image }}
+        style={styles.hero}
+        priority="high"
+        maxWidth={1800}
+        quality={80}
+        transition={0}
+      >
         <View style={styles.overlay} />
         <View style={styles.heroContent}>
           <Text style={styles.eyebrow}>{eyebrow}</Text>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.description}>{description}</Text>
         </View>
-      </ImageBackground>
+      </OptimizedBackground>
 
       <View style={styles.content}>
         <Text style={styles.sectionEyebrow}>CONHEÇA NOSSAS OPÇÕES</Text>

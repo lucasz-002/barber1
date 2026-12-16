@@ -4,7 +4,6 @@ import { useCallback, useRef, useState } from 'react';
 
 import {
   ActivityIndicator,
-  ImageBackground,
   LayoutChangeEvent,
   Pressable,
   ScrollView,
@@ -13,7 +12,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-
+import OptimizedBackground from '@/components/optimized-background';
 import ProfessionalCard from '@/components/professional-card';
 import { useEstablishment } from '@/hooks/use-establishment';
 import { getPublicProfessionals } from '@/services/team-api';
@@ -182,13 +181,17 @@ export default function HomeScreen() {
 
         {/* HERO */}
         <View style={styles.hero} onLayout={registerSection("inicio")}>
-          <ImageBackground
-            source={{
-              uri: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1800",
-            }}
-            resizeMode="cover"
-            style={styles.heroImage}
-          >
+          
+        <OptimizedBackground
+          source={{
+            uri: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1',
+          }}
+          style={styles.heroImage}
+          priority="high"
+          maxWidth={1800}
+          quality={80}
+          transition={0}
+        >
             <View style={styles.heroOverlay} />
 
             <View style={styles.heroContent}>
@@ -219,7 +222,7 @@ export default function HomeScreen() {
                 SUA EXPERIÊNCIA COMEÇA AQUI
               </Text>
             </View>
-          </ImageBackground>
+          </OptimizedBackground>
         </View>
 
         {/* INTRODUÇÃO */}

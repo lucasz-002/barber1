@@ -1,17 +1,15 @@
-
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import {
   ActivityIndicator,
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-
+import OptimizedBackground from '@/components/optimized-background';
 import {
   getPublicCategory,
   getPublicServices,
@@ -28,12 +26,15 @@ const LIGHT = '#F3EFE7';
 const CARD = '#171717';
 const MUTED = '#AAAAAA';
 
+
 const images: Record<string, string> = {
   barbearia:
-    'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1200',
+    'https://images.unsplash.com/photo-1503951914875-452162b0f3f1',
+
   manicure:
-    'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=1200',
+    'https://images.unsplash.com/photo-1604654894610-df63bc536371',
 };
+
 
 export default function PublicCategoryScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -52,7 +53,7 @@ export default function PublicCategoryScreen() {
       setError('');
       setCategory(null);
       setServices([]);
-      
+
       async function fetchCatalog() {
         const categoryData = await getPublicCategory(slug);
 
@@ -161,15 +162,19 @@ export default function PublicCategoryScreen() {
           </Pressable>
         </View>
       ) : (
-        <>
+        <>          
           <View style={styles.hero}>
             {image ? (
-              <ImageBackground
+              <OptimizedBackground
                 source={{ uri: image }}
                 style={StyleSheet.absoluteFill}
+                maxWidth={1800}
+                quality={80}
+                priority="high"
+                transition={0}
               >
                 <View style={styles.overlay} />
-              </ImageBackground>
+              </OptimizedBackground>
             ) : null}
 
             <View style={styles.heroContent}>
