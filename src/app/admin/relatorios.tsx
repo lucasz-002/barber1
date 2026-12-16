@@ -299,7 +299,7 @@ export default function ReportsScreen() {
                 />
 
                 <FinanceStat
-                  label="Valor médio por pagamento"
+                  label="Ticket médio bruto"
                   value={formatCurrency(
                     summary.average_payment
                   )}
@@ -339,7 +339,7 @@ export default function ReportsScreen() {
               <View style={styles.grid}>
 
                 <FinanceStat
-                  label="Despesas pagas"
+                  label="Despesas ativas pagas"
                   value={formatCurrency(
                     summary.total_expenses
                   )}

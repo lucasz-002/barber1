@@ -65,6 +65,14 @@ export default function FinancialScreen() {
           onPress={() => router.push('/admin/relatorios')}
         />
 
+        <FinanceButton
+          label="HISTÓRICO FINANCEIRO"
+          variant="outline"
+          onPress={() =>
+            router.push('/admin/historico-financeiro')
+          }
+        />
+
       </View>
 
       {finance.loading ? (
@@ -254,6 +262,37 @@ export default function FinancialScreen() {
             />
 
           </View>
+
+          <FinanceCard>
+            <Text style={styles.sectionTitle}>
+              Sobre os indicadores
+            </Text>
+
+            <Text style={styles.muted}>
+              Os recebimentos são contabilizados pela data
+              do pagamento, e os estornos pela data em que
+              foram registrados.
+            </Text>
+
+            <Text style={styles.muted}>
+              O ticket médio bruto considera todos os
+              pagamentos registrados no período, antes
+              da dedução dos estornos.
+            </Text>
+
+            <Text style={styles.muted}>
+              Os valores a receber consideram os atendimentos
+              concluídos, agendados no período selecionado,
+              que atualmente não possuem pagamento ativo.
+            </Text>
+
+            <Text style={styles.muted}>
+              As despesas consideram os registros ativos.
+              Alterações ou desativações podem modificar
+              os resultados de períodos anteriores.
+            </Text>
+
+          </FinanceCard>
 
           <FinancialRanking
             title="Recebimentos por categoria"
