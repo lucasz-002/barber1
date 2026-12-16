@@ -1,12 +1,17 @@
-
 import { supabase } from '@/lib/supabase';
+
+import {
+  invalidatePublicCatalogAndTeam,
+} from '@/lib/catalog-cache';
 
 import type {
   Category,
   CategoryFormData,
 } from '@/types/service';
 
-export async function getCategories(): Promise<Category[]> {
+export async function getCategories():
+  Promise<Category[]> {
+
   const { data, error } = await supabase
     .from('categories')
     .select('*')
@@ -20,6 +25,7 @@ export async function getCategories(): Promise<Category[]> {
 export async function createCategory(
   category: CategoryFormData
 ): Promise<Category> {
+
   const { data, error } = await supabase
     .from('categories')
     .insert(category)
@@ -28,6 +34,8 @@ export async function createCategory(
 
   if (error) throw error;
 
+  invalidatePublicCatalogAndTeam();
+
   return data;
 }
 
@@ -35,6 +43,7 @@ export async function updateCategory(
   id: string,
   category: Omit<CategoryFormData, 'slug'>
 ): Promise<Category> {
+
   const { data, error } = await supabase
     .from('categories')
     .update(category)
@@ -44,6 +53,8 @@ export async function updateCategory(
 
   if (error) throw error;
 
+  invalidatePublicCatalogAndTeam();
+
   return data;
 }
 
@@ -51,6 +62,7 @@ export async function toggleCategoryStatus(
   id: string,
   active: boolean
 ): Promise<void> {
+
   const { error } = await supabase
     .from('categories')
     .update({ active })
@@ -59,4 +71,6 @@ export async function toggleCategoryStatus(
     .single();
 
   if (error) throw error;
+
+  invalidatePublicCatalogAndTeam();
 }

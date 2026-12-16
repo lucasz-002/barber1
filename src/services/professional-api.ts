@@ -1,11 +1,21 @@
 import { supabase } from '@/lib/supabase';
-import { FunctionsHttpError } from '@supabase/supabase-js';
+
+import {
+  FunctionsHttpError,
+} from '@supabase/supabase-js';
+
+import {
+  invalidateTeamCache,
+} from '@/lib/catalog-cache';
+
 import type {
   Professional,
   ProfessionalFormData,
 } from '@/types/professional';
 
-export async function getProfessionals(): Promise<Professional[]> {
+export async function getProfessionals():
+  Promise<Professional[]> {
+
   const { data, error } = await supabase
     .from('professionals')
     .select('*')
@@ -19,6 +29,7 @@ export async function getProfessionals(): Promise<Professional[]> {
 export async function createProfessional(
   professional: ProfessionalFormData
 ): Promise<Professional> {
+
   const { data, error } = await supabase
     .from('professionals')
     .insert(professional)
@@ -27,6 +38,8 @@ export async function createProfessional(
 
   if (error) throw error;
 
+  invalidateTeamCache();
+
   return data;
 }
 
@@ -34,6 +47,7 @@ export async function updateProfessional(
   id: string,
   professional: ProfessionalFormData
 ): Promise<Professional> {
+
   const { data, error } = await supabase
     .from('professionals')
     .update(professional)
@@ -43,6 +57,8 @@ export async function updateProfessional(
 
   if (error) throw error;
 
+  invalidateTeamCache();
+
   return data;
 }
 
@@ -50,6 +66,7 @@ export async function toggleProfessionalStatus(
   id: string,
   active: boolean
 ): Promise<void> {
+
   const { error } = await supabase
     .from('professionals')
     .update({ active })
@@ -58,11 +75,14 @@ export async function toggleProfessionalStatus(
     .single();
 
   if (error) throw error;
+
+  invalidateTeamCache();
 }
 
 export async function getProfessionalServiceIds(
   professionalId: string
 ): Promise<string[]> {
+
   const { data, error } = await supabase
     .from('professional_services')
     .select('service_id')
@@ -79,6 +99,7 @@ export async function setProfessionalServices(
   professionalId: string,
   serviceIds: string[]
 ): Promise<void> {
+
   const { error } = await supabase.rpc(
     'set_professional_services',
     {
@@ -88,6 +109,8 @@ export async function setProfessionalServices(
   );
 
   if (error) throw error;
+
+  invalidateTeamCache();
 }
 
 export interface CreateProfessionalAccountData {
@@ -106,15 +129,19 @@ export interface CreateProfessionalAccountResult {
 export async function createProfessionalAccount(
   account: CreateProfessionalAccountData
 ): Promise<CreateProfessionalAccountResult> {
-  const { data, error } = await supabase.functions.invoke(
-    'create-professional-account',
-    {
-      body: account,
-    }
-  );
+
+  const { data, error } =
+    await supabase.functions.invoke(
+      'create-professional-account',
+      {
+        body: account,
+      }
+    );
 
   if (error) {
+
     if (error instanceof FunctionsHttpError) {
+
       const details = await error.context
         .json()
         .catch(() => null);
@@ -137,6 +164,8 @@ export async function createProfessionalAccount(
       'Não foi possível confirmar a criação da conta.'
     );
   }
+
+  invalidateTeamCache();
 
   return data as CreateProfessionalAccountResult;
 }

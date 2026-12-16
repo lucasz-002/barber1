@@ -1,50 +1,109 @@
-
 import { supabase } from '@/lib/supabase';
+
+import {
+  categoriesCache,
+  categoryCache,
+  servicesCache,
+} from '@/lib/catalog-cache';
+
+import type {
+  CacheRequestOptions,
+} from '@/lib/public-cache';
 
 import type {
   Category,
   Service,
 } from '@/types/service';
 
-export async function getPublicCategories(): Promise<Category[]> {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('active', true)
-    .order('name');
+// ==============================
+// CATEGORIAS PÚBLICAS
+// ==============================
 
-  if (error) throw error;
+export async function getPublicCategories(
+  options: CacheRequestOptions = {}
+): Promise<Category[]> {
 
-  return data ?? [];
+  return categoriesCache.get(
+    'categories',
+    async () => {
+
+      const { data, error } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('active', true)
+        .neq('slug', 'bebidas')
+        .order('name');
+
+      if (error) throw error;
+
+      return data ?? [];
+    },
+    options
+  );
 }
+
+// ==============================
+// CATEGORIA POR SLUG
+// ==============================
 
 export async function getPublicCategory(
-  slug: string
+  slug: string,
+  options: CacheRequestOptions = {}
 ): Promise<Category | null> {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('slug', slug)
-    .eq('active', true)
-    .maybeSingle();
 
-  if (error) throw error;
+  if (!slug || slug === 'bebidas') {
+    return null;
+  }
 
-  return data;
+  return categoryCache.get(
+    slug,
+    async () => {
+
+      const { data, error } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('slug', slug)
+        .eq('active', true)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      return data;
+    },
+    options
+  );
 }
 
+// ==============================
+// SERVIÇOS PÚBLICOS
+// ==============================
+
 export async function getPublicServices(
-  categoryId: string
+  categoryId: string,
+  options: CacheRequestOptions = {}
 ): Promise<Service[]> {
-  const { data, error } = await supabase
-    .from('services')
-    .select('*, categories!inner(active)')
-    .eq('category_id', categoryId)
-    .eq('active', true)
-    .eq('categories.active', true)
-    .order('name');
 
-  if (error) throw error;
+  if (!categoryId) {
+    return [];
+  }
 
-  return data ?? [];
+  return servicesCache.get(
+    categoryId,
+    async () => {
+
+      const { data, error } = await supabase
+        .from('services')
+        .select('*, categories!inner(active, slug)')
+        .eq('category_id', categoryId)
+        .eq('active', true)
+        .eq('categories.active', true)
+        .neq('categories.slug', 'bebidas')
+        .order('name');
+
+      if (error) throw error;
+
+      return data ?? [];
+    },
+    options
+  );
 }

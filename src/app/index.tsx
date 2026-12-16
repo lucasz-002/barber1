@@ -49,34 +49,72 @@ export default function HomeScreen() {
     });
   };
 
-  const [professionals, setProfessionals] = useState<PublicProfessional[]>([]);
-  const [teamLoading, setTeamLoading] = useState(true);
-  const [teamError, setTeamError] = useState(false);
-  const [teamReload, setTeamReload] = useState(0);
+  
+  const [professionals, setProfessionals] =
+    useState<PublicProfessional[]>([]);
 
-  useFocusEffect(
+  const [teamLoading, setTeamLoading] =
+    useState(true);
+
+  const [teamError, setTeamError] =
+    useState(false);
+
+  const [teamReload, setTeamReload] =
+    useState(0);
+
+  const lastTeamReload = useRef(0);
+
+    useFocusEffect(
     useCallback(() => {
-      void teamReload;
+
       let active = true;
 
       async function loadTeam() {
+
         setTeamLoading(true);
         setTeamError(false);
+
         try {
-          const data = await getPublicProfessionals();
-          if (active) setProfessionals(data.slice(0, 4));
+
+          const forceRefresh =
+            teamReload !== lastTeamReload.current;
+
+          lastTeamReload.current = teamReload;
+
+          const data = await getPublicProfessionals({
+            forceRefresh,
+          });
+
+          if (active) {
+            setProfessionals(data.slice(0, 4));
+          }
+
         } catch (error) {
+
           console.error(error);
-          if (active) setTeamError(true);
+
+          if (active) {
+            setTeamError(true);
+          }
+
         } finally {
-          if (active) setTeamLoading(false);
+
+          if (active) {
+            setTeamLoading(false);
+          }
+
         }
       }
 
       void loadTeam();
-      return () => { active = false; };
+
+      return () => {
+        active = false;
+      };
+
     }, [teamReload])
   );
+
 
   
   const services = [

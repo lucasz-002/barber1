@@ -36,6 +36,9 @@ export default function ServicesScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      
+      setLoading(true);
+      setError('');
 
       getPublicCategories()
         .then((data) => {

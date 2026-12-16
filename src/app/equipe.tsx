@@ -1,6 +1,5 @@
-
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import {
   ActivityIndicator,
@@ -45,7 +44,7 @@ export default function EquipeScreen() {
     useState('todos');
 
   const [reloadKey, setReloadKey] = useState(0);
-
+  const lastReloadKey = useRef(0);
   useFocusEffect(
     useCallback(() => {
       void reloadKey;
@@ -57,7 +56,13 @@ export default function EquipeScreen() {
         setError('');
 
         try {
-          const data = await getPublicProfessionals();
+          const forceRefresh =
+            reloadKey !== lastReloadKey.current;
+          lastReloadKey.current = reloadKey;
+
+          const data = await getPublicProfessionals({
+            forceRefresh,
+          });
 
           if (!mounted) return;
 

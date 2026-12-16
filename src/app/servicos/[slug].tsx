@@ -48,6 +48,11 @@ export default function PublicCategoryScreen() {
     useCallback(() => {
       let active = true;
 
+      setLoading(true);
+      setError('');
+      setCategory(null);
+      setServices([]);
+      
       async function fetchCatalog() {
         const categoryData = await getPublicCategory(slug);
 

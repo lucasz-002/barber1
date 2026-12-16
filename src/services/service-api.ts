@@ -1,25 +1,23 @@
-
 import { supabase } from '@/lib/supabase';
 
+import {
+  invalidatePublicCatalogAndTeam,
+} from '@/lib/catalog-cache';
+
 import type {
-  Category,
   Service,
   ServiceFormData,
   ServiceWithCategory,
 } from '@/types/service';
 
-export async function getCategories(): Promise<Category[]> {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .order('name');
+// Reutiliza a consulta administrativa
+// de categorias sem duplicar sua implementação.
 
-  if (error) throw error;
+export { getCategories } from './category-api';
 
-  return data ?? [];
-}
+export async function getServices():
+  Promise<ServiceWithCategory[]> {
 
-export async function getServices(): Promise<ServiceWithCategory[]> {
   const { data, error } = await supabase
     .from('services')
     .select('*, categories(*)')
@@ -33,6 +31,7 @@ export async function getServices(): Promise<ServiceWithCategory[]> {
 export async function createService(
   service: ServiceFormData
 ): Promise<Service> {
+
   const { data, error } = await supabase
     .from('services')
     .insert(service)
@@ -41,6 +40,8 @@ export async function createService(
 
   if (error) throw error;
 
+  invalidatePublicCatalogAndTeam();
+
   return data;
 }
 
@@ -48,6 +49,7 @@ export async function updateService(
   id: string,
   service: ServiceFormData
 ): Promise<Service> {
+
   const { data, error } = await supabase
     .from('services')
     .update(service)
@@ -57,6 +59,8 @@ export async function updateService(
 
   if (error) throw error;
 
+  invalidatePublicCatalogAndTeam();
+
   return data;
 }
 
@@ -64,6 +68,7 @@ export async function toggleServiceStatus(
   id: string,
   active: boolean
 ): Promise<void> {
+
   const { error } = await supabase
     .from('services')
     .update({ active })
@@ -72,4 +77,6 @@ export async function toggleServiceStatus(
     .single();
 
   if (error) throw error;
+
+  invalidatePublicCatalogAndTeam();
 }
