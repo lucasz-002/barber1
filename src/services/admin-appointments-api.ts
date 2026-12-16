@@ -77,16 +77,16 @@ export async function createAdminAppointment(
 ): Promise<Appointment> {
 
   const { data, error } = await supabase.rpc(
-    'create_admin_appointment',
+    'create_admin_appointment_v2',
     {
       p_customer_id: params.customerId,
-
       p_professional_id: params.professionalId,
-
       p_service_id: params.serviceId,
-
       p_starts_at: params.startsAt,
-
+      p_expected_price: params.expectedPrice,
+      p_expected_duration_minutes:
+        params.expectedDurationMinutes,
+      p_request_id: params.requestId,
       p_client_notes: params.clientNotes ?? null,
     }
   );
@@ -94,11 +94,9 @@ export async function createAdminAppointment(
   if (error) throw error;
 
   if (!data) {
-
     throw new Error(
       'Não foi possível criar o agendamento administrativo.'
     );
-
   }
 
   return data;

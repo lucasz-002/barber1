@@ -1,4 +1,3 @@
-
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 
@@ -239,7 +238,7 @@ export default function RedefinirSenhaScreen() {
             <Pressable
               style={styles.button}
               onPress={() =>
-                router.replace('./recuperar-senha')
+                router.replace('/recuperar-senha')
               }
             >
               <Text style={styles.buttonText}>

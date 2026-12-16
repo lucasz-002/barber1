@@ -107,8 +107,7 @@ export function AuthProvider({
   );
 
   useEffect(() => {
-  requestId.current++;
-  active.current = true;
+    active.current = true;
 
     const timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -144,6 +143,7 @@ export function AuthProvider({
 
     return () => {
       active.current = false;
+      requestId.current++;
 
       timers.forEach((timer) => clearTimeout(timer));
       subscription.unsubscribe();

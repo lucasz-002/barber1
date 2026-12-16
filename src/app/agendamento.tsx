@@ -43,6 +43,14 @@ import type {
   Appointment,
 } from '@/types/appointment';
 
+import {
+  getBookingRequest,
+  clearBookingRequest,
+  readBookingRequest,
+} from '@/utils/booking-request';
+import { recoverBooking, discardPendingBooking } from '@/utils/recover-booking';
+import BookingRecoveryCard from '@/components/booking-recovery-card';
+
 const GOLD = '#C8A45D';
 const DARK = '#0B0B0B';
 const CARD = '#171717';
@@ -143,7 +151,8 @@ export default function BookingScreen() {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const requestLock = useRef(false);
   const saveLock = useRef(false);
-
+  const [recoveryMessage, setRecoveryMessage] = useState('');
+  const [pending, setPending] = useState(false);
   const timezone =
     settings?.timezone ?? 'America/Recife';
 
@@ -215,6 +224,7 @@ export default function BookingScreen() {
   }
 
   async function selectCategory(id: string) {
+    if (saveLock.current) return;
     if (requestLock.current) return;
 
     requestLock.current = true;
@@ -243,6 +253,7 @@ export default function BookingScreen() {
   }
 
   function selectService(item: BookingService) {
+    if (saveLock.current) return;
     setService(item);
     setProfessional(null);
     setProfessionals([]);
@@ -286,6 +297,7 @@ export default function BookingScreen() {
   function selectProfessional(
     item: BookingProfessional
   ) {
+    if (saveLock.current) return;
     setProfessional(item);
     setSelectedSlot(null);
     setSlots([]);
@@ -293,6 +305,7 @@ export default function BookingScreen() {
   }
 
   function changeDate(value: string) {
+    if (saveLock.current) return;
     setDate(formatDateInput(value));
     setSelectedSlot(null);
     setSlots([]);
@@ -384,6 +397,52 @@ export default function BookingScreen() {
     }
   }
 
+  async function checkPendingBooking(discard = false) {
+    if (saveLock.current || loading || requestLock.current || !session?.user.id) return;
+    saveLock.current = true;
+    setSaving(true);
+    setRecoveryMessage('');
+    try {
+      const userId = session.user.id;
+      const recovery = discard
+        ? await discardPendingBooking(userId, 'client')
+        : await recoverBooking(userId, 'client');
+      setPending(recovery.status === 'pending');
+      if (recovery.status === 'recovered') {
+        setAppointment(recovery.appointment);
+        goToStep(5);
+        setError('');
+        setRecoveryMessage('Reserva anterior localizada. Confira a situação na agenda.');
+      } else if (recovery.status === 'pending') {
+        setRecoveryMessage('Solicitação preservada. Consulte novamente ou confirme o descarte.');
+      } else if (recovery.status === 'discarded' || discard) {
+        setStep(0);
+        setCategoryId('');
+        setService(null);
+        setProfessional(null);
+        setServices([]);
+        setProfessionals([]);
+        setNotes('');
+        setError('');
+        setSettings(null);
+        setLoading(true);
+        setReloadKey(value => value + 1);
+        setAppointment(null);
+        setSlots([]);
+        setSelectedSlot(null);
+        goToStep(0);
+        setRecoveryMessage('Solicitação encerrada. Selecione novamente os serviços e horários atualizados.');
+      } else {
+        setRecoveryMessage('Nenhuma solicitação pendente neste dispositivo.');
+      }
+    } catch {
+      setRecoveryMessage('Não foi possível concluir a operação. Consulte novamente.');
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
+  }
+
   async function confirmAppointment() {
     if (
       !service ||
@@ -391,6 +450,7 @@ export default function BookingScreen() {
       !selectedSlot ||
       !session ||
       profile?.role !== 'client' ||
+      pending ||
       saveLock.current
     ) {
       return;
@@ -402,16 +462,35 @@ export default function BookingScreen() {
     setError('');
 
     try {
-      const result = await createAppointment({
+      if (!session?.user.id) throw new Error('Sessão não encontrada.');
+      const userId = session.user.id;
+      const payload = {
         professionalId: professional.id,
         serviceId: service.id,
         startsAt: selectedSlot.starts_at,
+        expectedPrice: Number(service.price),
+        expectedDurationMinutes: service.duration_minutes,
         clientNotes: notes.trim() || null,
+      };
+      const request = await getBookingRequest(userId, 'client', payload);
+      const result = await createAppointment({
+        ...payload,
+        requestId: request.id,
       });
-
       setAppointment(result);
       goToStep(5);
+      await clearBookingRequest(userId, 'client', request.id).catch(() => {});
     } catch (err) {
+      if (session?.user.id) {
+        try {
+          const stored = await readBookingRequest(session.user.id, 'client');
+          setPending(Boolean(stored));
+          if (stored) setRecoveryMessage('Consulte ou descarte a solicitação anterior antes de confirmar novamente.');
+        } catch {
+          setRecoveryMessage('Não foi possível ler a solicitação local. Consulte novamente.');
+        }
+      }
+
       setError(
         `${errorMessage(err)} ` +
         'Consulte seus agendamentos antes de tentar novamente.'
@@ -446,7 +525,7 @@ export default function BookingScreen() {
       (step === 1 && professional !== null) ||
       (step === 2 && date.length === 10) ||
       (step === 3 && selectedSlot !== null) ||
-      (step === 4 && selectedSlot !== null)
+      (step === 4 && selectedSlot !== null && !pending)
     );
 
   if (authLoading) {
@@ -531,6 +610,16 @@ export default function BookingScreen() {
           em cada detalhe.
         </Text>
 
+        {!appointment && (
+          <BookingRecoveryCard
+            busy={saving || loading || requestLock.current}
+            pending={pending}
+            message={recoveryMessage}
+            onRecover={() => void checkPendingBooking()}
+            onDiscard={() => void checkPendingBooking(true)}
+          />
+        )}
+
         {loading ? (
           <ActivityIndicator
             color={GOLD}
@@ -554,6 +643,11 @@ export default function BookingScreen() {
               </Text>
             </Pressable>
           </View>
+        ) : pending ? (
+          <View style={styles.card}>
+            <Text style={styles.muted}>Resolva a solicitação pendente acima para continuar.</Text>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+          </View>
         ) : appointment ? (
           <View style={styles.card}>
             <Text style={styles.successIcon}>
@@ -561,7 +655,7 @@ export default function BookingScreen() {
             </Text>
 
             <Text style={styles.sectionTitle}>
-              Agendamento confirmado!
+              {appointment.status === 'confirmed' ? 'Agendamento confirmado!' : 'Agendamento localizado'}
             </Text>
 
             <Text style={styles.muted}>
@@ -573,7 +667,7 @@ export default function BookingScreen() {
             </Text>
 
             <Text style={styles.muted}>
-              Profissional: {professional?.name}
+              Profissional: {professional?.id === appointment.professional_id ? professional.name : 'Consulte seus agendamentos'}
             </Text>
 
             <Text style={styles.muted}>
@@ -854,7 +948,7 @@ export default function BookingScreen() {
                                 styles.selectedSlot,
                             ]}
                             onPress={() =>
-                              setSelectedSlot(item)
+                              !saveLock.current && setSelectedSlot(item)
                             }
                           >
                             <Text

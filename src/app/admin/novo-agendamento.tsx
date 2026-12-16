@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-
 import {
   useEffect,
   useRef,
@@ -50,6 +49,16 @@ import type {
   BookingProfessional,
 } from '@/types/availability';
 
+import { useAuth } from '@/contexts/auth-context';
+
+import {
+  getBookingRequest,
+  clearBookingRequest,
+  readBookingRequest,
+} from '@/utils/booking-request';
+import { recoverBooking, discardPendingBooking } from '@/utils/recover-booking';
+import BookingRecoveryCard from '@/components/booking-recovery-card';
+
 const GOLD = '#C8A45D';
 const DARK = '#0B0B0B';
 const CARD = '#171717';
@@ -94,9 +103,10 @@ export default function AdminNewAppointmentScreen() {
     useRef<ComponentRef<typeof ScrollView>>(null);
 
   const saveLock = useRef(false);
-
+  const [recoveryMessage, setRecoveryMessage] = useState('');
+  const [pending, setPending] = useState(false);
   const slotRequest = useRef(0);
-
+  const { session } = useAuth();
   const [step, setStep] =
     useState(0);
 
@@ -659,9 +669,58 @@ export default function AdminNewAppointmentScreen() {
 
   }
 
+  async function checkPendingBooking(discard = false) {
+    if (saveLock.current || loading || loadingServices || loadingProfessionals || loadingSlots || !session?.user.id) return;
+    saveLock.current = true;
+    setSaving(true);
+    setRecoveryMessage('');
+    try {
+      const userId = session.user.id;
+      const recovery = discard
+        ? await discardPendingBooking(userId, 'admin')
+        : await recoverBooking(userId, 'admin');
+      setPending(recovery.status === 'pending');
+      if (recovery.status === 'recovered') {
+        setConfirmed(recovery.appointment);
+        scrollToTop();
+        setError('');
+        setRecoveryMessage('Reserva anterior localizada. Confira a situação na agenda.');
+      } else if (recovery.status === 'pending') {
+        setRecoveryMessage('Solicitação preservada. Consulte novamente ou confirme o descarte.');
+      } else if (recovery.status === 'discarded' || discard) {
+        setStep(0);
+        setCategoryId('');
+        setService(null);
+        setProfessional(null);
+        setServices([]);
+        setProfessionals([]);
+        setNotes('');
+        setError('');
+        setSettings(null);
+        setLoading(true);
+        setReloadKey(value => value + 1);
+        setCustomer(null);
+        setConfirmed(null);
+        clearSlots();
+        setLoadingServices(false);
+        setLoadingProfessionals(false);
+        setInitialError('');
+        scrollToTop();
+        setRecoveryMessage('Solicitação encerrada. Selecione novamente os serviços e horários atualizados.');
+      } else {
+        setRecoveryMessage('Nenhuma solicitação pendente neste dispositivo.');
+      }
+    } catch {
+      setRecoveryMessage('Não foi possível concluir a operação. Consulte novamente.');
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
+  }
+
   async function confirmAppointment() {
 
-    if (saveLock.current) return;
+    if (saveLock.current || pending) return;
 
     if (
       !customer ||
@@ -705,27 +764,36 @@ export default function AdminNewAppointmentScreen() {
     setError('');
 
     try {
-
-      const appointment =
-        await createAdminAppointment({
-
-          customerId: customer.id,
-
-          professionalId: professional.id,
-
-          serviceId: service.id,
-
-          startsAt: selectedSlot.starts_at,
-
-          clientNotes: notes.trim() || null,
-
-        });
-
+      if (!session?.user.id) throw new Error('Sessão não encontrada.');
+      const userId = session.user.id;
+      const payload = {
+        customerId: customer.id,
+        professionalId: professional.id,
+        serviceId: service.id,
+        startsAt: selectedSlot.starts_at,
+        expectedPrice: Number(service.price),
+        expectedDurationMinutes: service.duration_minutes,
+        clientNotes: notes.trim() || null,
+      };
+      const request = await getBookingRequest(userId, 'admin', payload);
+      const appointment = await createAdminAppointment({
+        ...payload,
+        requestId: request.id,
+      });
       setConfirmed(appointment);
-
+      await clearBookingRequest(userId, 'admin', request.id).catch(() => {});
       scrollToTop();
-
     } catch (err) {
+      if (session?.user.id) {
+        try {
+          const stored = await readBookingRequest(session.user.id, 'admin');
+          setPending(Boolean(stored));
+          if (stored) setRecoveryMessage('Consulte ou descarte a solicitação anterior antes de confirmar novamente.');
+        } catch {
+          setRecoveryMessage('Não foi possível ler a solicitação local. Consulte novamente.');
+        }
+      }
+
 
       setError(
         `${getErrorMessage(err)} ` +
@@ -745,7 +813,6 @@ export default function AdminNewAppointmentScreen() {
   function resetBooking() {
 
     if (saving) return;
-
     setConfirmed(null);
     setStep(0);
 
@@ -914,6 +981,16 @@ export default function AdminNewAppointmentScreen() {
           de um cliente do estabelecimento.
         </Text>
 
+        {!confirmed && (
+          <BookingRecoveryCard
+            busy={saving || loading || loadingServices || loadingProfessionals || loadingSlots}
+            pending={pending}
+            message={recoveryMessage}
+            onRecover={() => void checkPendingBooking()}
+            onDiscard={() => void checkPendingBooking(true)}
+          />
+        )}
+
         {loading ? (
           <View style={styles.loadingBox}>
 
@@ -953,6 +1030,11 @@ export default function AdminNewAppointmentScreen() {
             </Pressable>
 
           </View>
+        ) : pending ? (
+          <View style={styles.card}>
+            <Text style={styles.muted}>Resolva a solicitação pendente acima para continuar.</Text>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+          </View>
         ) : confirmed ? (
 
           /* RESERVA CONFIRMADA */
@@ -966,7 +1048,7 @@ export default function AdminNewAppointmentScreen() {
             </View>
 
             <Text style={styles.successTitle}>
-              Agendamento confirmado!
+              {confirmed.status === 'confirmed' ? 'Agendamento confirmado!' : 'Agendamento localizado'}
             </Text>
 
             <Text style={styles.description}>
@@ -981,7 +1063,7 @@ export default function AdminNewAppointmentScreen() {
             </Text>
 
             <Text style={styles.itemTitle}>
-              {customer?.full_name}
+              {customer?.id === confirmed.customer_id ? customer.full_name : 'Consulte a agenda'}
             </Text>
 
             <Text style={styles.muted}>
@@ -997,7 +1079,7 @@ export default function AdminNewAppointmentScreen() {
             </Text>
 
             <Text style={styles.itemTitle}>
-              {professional?.name}
+              {professional?.id === confirmed.professional_id ? professional.name : 'Consulte a agenda'}
             </Text>
 
             <Text style={styles.muted}>
@@ -1114,7 +1196,7 @@ export default function AdminNewAppointmentScreen() {
             {step === 0 && (
               <CustomerSelector
                 selectedCustomer={customer}
-                onSelect={setCustomer}
+                onSelect={(item) => { if (!saveLock.current) setCustomer(item); }}
               />
             )}
 
@@ -1462,6 +1544,7 @@ export default function AdminNewAppointmentScreen() {
                                 ]}
                                 onPress={() => {
 
+                                  if (saveLock.current) return;
                                   setSelectedSlot(slot);
                                   setError('');
 
@@ -1625,11 +1708,11 @@ export default function AdminNewAppointmentScreen() {
                 </Pressable>
               ) : (
                 <Pressable
-                  disabled={saving}
+                  disabled={saving || pending}
                   style={[
                     styles.primaryButton,
                     styles.navigationButton,
-                    saving && styles.disabled,
+                    (saving || pending) && styles.disabled,
                   ]}
                   onPress={() =>
                     void confirmAppointment()

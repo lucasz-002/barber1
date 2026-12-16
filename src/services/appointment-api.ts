@@ -59,11 +59,15 @@ export async function createAppointment(
 ): Promise<Appointment> {
 
   const { data, error } = await supabase.rpc(
-    'create_appointment',
+    'create_appointment_v2',
     {
       p_professional_id: params.professionalId,
       p_service_id: params.serviceId,
       p_starts_at: params.startsAt,
+      p_expected_price: params.expectedPrice,
+      p_expected_duration_minutes:
+        params.expectedDurationMinutes,
+      p_request_id: params.requestId,
       p_client_notes: params.clientNotes ?? null,
     }
   );
@@ -73,6 +77,44 @@ export async function createAppointment(
   if (!data) {
     throw new Error(
       'Não foi possível confirmar o agendamento.'
+    );
+  }
+
+  return data;
+}
+
+export async function recoverAppointment(
+  requestId: string
+): Promise<Appointment | null> {
+
+  const { data, error } = await supabase.rpc(
+    'recover_appointment',
+    {
+      p_request_id: requestId,
+    }
+  );
+
+  if (error) throw error;
+
+  return data ?? null;
+}
+
+export async function discardBookingRequest(
+  requestId: string
+): Promise<boolean> {
+
+  const { data, error } = await supabase.rpc(
+    'discard_booking_request',
+    {
+      p_request_id: requestId,
+    }
+  );
+
+  if (error) throw error;
+
+  if (typeof data !== 'boolean') {
+    throw new Error(
+      'Não foi possível verificar a solicitação.'
     );
   }
 
