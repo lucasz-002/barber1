@@ -1,8 +1,14 @@
-import { useCallback, useState } from 'react';
+import {
+  useCallback,
+  useRef,
+  useState,
+} from 'react';
+
 import { useFocusEffect } from 'expo-router';
 
 import {
   getEstablishmentSettings,
+  getCachedEstablishmentSettings,
 } from '@/services/establishment-api';
 
 import {
@@ -12,15 +18,25 @@ import {
 export function useEstablishment() {
 
   const [establishment, setEstablishment] =
-    useState(DEFAULT_ESTABLISHMENT);
+    useState(() =>
+      getCachedEstablishmentSettings() ??
+      DEFAULT_ESTABLISHMENT
+    );
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(() =>
+      !getCachedEstablishmentSettings()
+    );
 
   const [error, setError] = useState('');
 
-  const [reloadKey, setReloadKey] = useState(0);
+  const [reloadKey, setReloadKey] =
+    useState(0);
+
+  const forceRefreshRef = useRef(false);
 
   useFocusEffect(
+
     useCallback(() => {
 
       let active = true;
@@ -29,30 +45,64 @@ export function useEstablishment() {
 
       const timer = setTimeout(async () => {
 
-        setLoading(true);
+        const forceRefresh =
+          forceRefreshRef.current;
+
+        forceRefreshRef.current = false;
+
+        const cached =
+          getCachedEstablishmentSettings();
+
         setError('');
+
+        // Se o cache estiver válido,
+        // não precisamos consultar o banco.
+
+        if (cached && !forceRefresh) {
+
+          if (active) {
+
+            setEstablishment(cached);
+
+            setLoading(false);
+
+          }
+
+          return;
+
+        }
+
+        setLoading(true);
 
         try {
 
           const result =
-            await getEstablishmentSettings();
+            await getEstablishmentSettings({
+              forceRefresh,
+            });
 
           if (active) {
+
             setEstablishment(result);
+
           }
 
         } catch {
 
           if (active) {
+
             setError(
               'Não foi possível carregar as informações.'
             );
+
           }
 
         } finally {
 
           if (active) {
+
             setLoading(false);
+
           }
 
         }
@@ -60,16 +110,24 @@ export function useEstablishment() {
       }, 0);
 
       return () => {
+
         active = false;
+
         clearTimeout(timer);
+
       };
 
     }, [reloadKey])
+
   );
 
-  function refresh() {
+  const refresh = useCallback(() => {
+
+    forceRefreshRef.current = true;
+
     setReloadKey(value => value + 1);
-  }
+
+  }, []);
 
   const fullAddress = [
 
@@ -92,21 +150,29 @@ export function useEstablishment() {
     ? `tel:${establishment.phone.replace(/[^\d+]/g, '')}`
     : null;
 
-  const mapsUrl = establishment.address && establishment.city
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`
-    : null;
+  const mapsUrl =
+    establishment.address && establishment.city
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`
+      : null;
 
   return {
 
     establishment,
+
     loading,
+
     error,
+
     refresh,
 
     fullAddress,
+
     whatsappUrl,
+
     instagramUrl,
+
     phoneUrl,
+
     mapsUrl,
 
   };
