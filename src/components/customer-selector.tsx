@@ -14,8 +14,9 @@ import {
 } from 'react-native';
 
 import {
-  searchCustomers,
   createManualCustomer,
+  searchCustomers,
+  searchCustomersPage,
 } from '@/services/customer-api';
 
 import type {
@@ -27,6 +28,8 @@ const DARK = '#0B0B0B';
 const CARD = '#171717';
 const LIGHT = '#F3EFE7';
 const MUTED = '#AAAAAA';
+
+const PAGE_SIZE = 20;
 
 interface Props {
   selectedCustomer: Customer | null;
@@ -95,6 +98,10 @@ export default function CustomerSelector({
   const [search, setSearch] =
     useState('');
 
+  const [page, setPage] = useState(0);
+
+  const [hasNext, setHasNext] = useState(false);
+
   const [loading, setLoading] =
     useState(true);
 
@@ -130,54 +137,114 @@ export default function CustomerSelector({
 
   const saveLock = useRef(false);
 
-  useEffect(() => {
+  
+useEffect(() => {
 
-    let active = true;
+  let active = true;
 
-    void reloadKey;
+  void reloadKey;
 
-    const timer = setTimeout(() => {
+  const timer = setTimeout(() => {
 
-      if (!active) return;
+    if (!active) return;
 
-      setLoading(true);
-      setError('');
+    setLoading(true);
+    setError('');
 
-      searchCustomers(search, 50)
+    searchCustomersPage({
+      search,
+      page,
+      pageSize: PAGE_SIZE,
+    })
 
-        .then((data) => {
+      .then((result) => {
 
-          if (!active) return;
+        if (!active) return;
 
-          setCustomers(data);
+        if (
+          result.customers.length === 0 &&
+          page > 0
+        ) {
+          setPage((current) =>
+            Math.max(0, current - 1)
+          );
 
-        })
+          return;
+        }
 
-        .catch((err) => {
+        setCustomers(result.customers);
+        setHasNext(result.hasNext);
 
-          if (!active) return;
+      })
 
-          setCustomers([]);
-          setError(getErrorMessage(err));
+      .catch((err) => {
 
-        })
+        if (!active) return;
 
-        .finally(() => {
+        setCustomers([]);
+        setHasNext(false);
+        setError(getErrorMessage(err));
 
-          if (active) {
-            setLoading(false);
-          }
+      })
 
-        });
+      .finally(() => {
 
-    }, 350);
+        if (active) {
+          setLoading(false);
+        }
 
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
+      });
 
-  }, [search, reloadKey]);
+  }, 350);
+
+  return () => {
+    active = false;
+    clearTimeout(timer);
+  };
+
+}, [search, page, reloadKey]);
+
+
+function changeSearch(value: string) {
+
+  if (value === search) return;
+
+  setSearch(value);
+  setPage(0);
+  setHasNext(false);
+  setLoading(true);
+  setError('');
+
+}
+
+function previousPage() {
+
+  if (loading || saving || page === 0) {
+    return;
+  }
+
+  setLoading(true);
+  setError('');
+
+  setPage((current) =>
+    Math.max(0, current - 1)
+  );
+
+}
+
+function nextPage() {
+
+  if (loading || saving || !hasNext) {
+    return;
+  }
+
+  setLoading(true);
+  setError('');
+
+  setPage((current) => current + 1);
+
+}
+
 
   function openCreateForm() {
 
@@ -302,13 +369,6 @@ export default function CustomerSelector({
           fullName: name,
           phone: digits,
         });
-
-      setCustomers((current) => [
-        customer,
-        ...current.filter(
-          (item) => item.id !== customer.id
-        ),
-      ]);
 
       onSelect(customer);
 
@@ -580,16 +640,16 @@ export default function CustomerSelector({
       ) : (
         <>
 
+          
           <TextInput
             style={styles.input}
             value={search}
-            onChangeText={(value) => {
-              setSearch(value);
-              setLoading(true);
-            }}
+            onChangeText={changeSearch}
             placeholder="Pesquisar nome ou telefone..."
             placeholderTextColor="#777777"
+            accessibilityLabel="Pesquisar clientes"
           />
+
 
           <Pressable
             style={styles.outlineButton}
@@ -642,19 +702,69 @@ export default function CustomerSelector({
               </Text>
 
             </View>
-          ) : (
-            <View style={styles.customerList}>
+          ) : (     
+          <View style={styles.customerList}>
+            <Text
+              style={styles.muted}
+              accessibilityLiveRegion="polite"
+            >
+              Exibindo clientes de{' '}
+              {page * PAGE_SIZE + 1}
+              {' a '}
+              {page * PAGE_SIZE + customers.length}
+            </Text>
 
-              <Text style={styles.muted}>
-                {customers.length} resultados
-                {customers.length === 50
-                  ? ' — refine a pesquisa para encontrar outros clientes.'
-                  : ''}
+            {customers.map(renderCustomer)}
+
+            <View style={styles.pagination}>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Página anterior"
+                accessibilityState={{
+                  disabled: page === 0 || loading || saving,
+                }}
+                disabled={page === 0 || loading || saving}
+                onPress={previousPage}
+                style={[
+                  styles.outlineButton,
+                  styles.paginationButton,
+                  (page === 0 || loading || saving) &&
+                    styles.disabled,
+                ]}
+              >
+                <Text style={styles.outlineText}>
+                  ← ANTERIOR
+                </Text>
+              </Pressable>
+
+              <Text style={styles.pageIndicator}>
+                Página {page + 1}
               </Text>
 
-              {customers.map(renderCustomer)}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Próxima página"
+                accessibilityState={{
+                  disabled: !hasNext || loading || saving,
+                }}
+                disabled={!hasNext || loading || saving}
+                onPress={nextPage}
+                style={[
+                  styles.outlineButton,
+                  styles.paginationButton,
+                  (!hasNext || loading || saving) &&
+                    styles.disabled,
+                ]}
+              >
+                <Text style={styles.outlineText}>
+                  PRÓXIMA →
+                </Text>
+              </Pressable>
 
             </View>
+
+          </View>
           )}
 
         </>
@@ -862,4 +972,28 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 
+pagination: {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 12,
+  paddingTop: 18,
+  marginTop: 10,
+  borderTopWidth: 1,
+  borderTopColor: '#333333',
+},
+
+paginationButton: {
+  flexGrow: 1,
+  minWidth: 100,
+  minHeight: 48,
+},
+
+pageIndicator: {
+  color: LIGHT,
+  fontSize: 13,
+  fontWeight: '700',
+  textAlign: 'center',
+},
 });
