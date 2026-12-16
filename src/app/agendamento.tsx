@@ -612,7 +612,7 @@ export default function BookingScreen() {
 
         {!appointment && (
           <BookingRecoveryCard
-            busy={saving || loading || requestLock.current}
+            busy={saving || loading || busy}
             pending={pending}
             message={recoveryMessage}
             onRecover={() => void checkPendingBooking()}
