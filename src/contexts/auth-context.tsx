@@ -52,6 +52,9 @@ export function AuthProvider({
   const active = useRef(false);
   const requestId = useRef(0);
   const sessionRef = useRef<Session | null>(null);
+  const invalidateRequests = useCallback(() => {
+    requestId.current += 1;
+  }, []);
 
   const loadSession = useCallback(
     async (currentSession: Session | null) => {
@@ -107,48 +110,51 @@ export function AuthProvider({
   );
 
   useEffect(() => {
-    active.current = true;
+  active.current = true;
 
-    const timers = new Set<ReturnType<typeof setTimeout>>();
+  const timers = new Set<ReturnType<typeof setTimeout>>();
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(
-      (event, currentSession) => {
-        const timer = setTimeout(() => {
-          timers.delete(timer);
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange(
+    (event, currentSession) => {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
 
-          if (!active.current) return;
+        if (!active.current) return;
 
-          const sameUser =
-            currentSession &&
-            sessionRef.current?.user.id ===
-              currentSession.user.id;
+        const sameUser =
+          currentSession &&
+          sessionRef.current?.user.id ===
+            currentSession.user.id;
 
-          if (
-            event === 'TOKEN_REFRESHED' &&
-            sameUser
-          ) {
-            sessionRef.current = currentSession;
-            setSession(currentSession);
-            return;
-          }
+        if (
+          event === 'TOKEN_REFRESHED' &&
+          sameUser
+        ) {
+          sessionRef.current = currentSession;
+          setSession(currentSession);
+          return;
+        }
 
-          void loadSession(currentSession);
-        }, 0);
+        void loadSession(currentSession);
+      }, 0);
 
-        timers.add(timer);
-      }
-    );
+      timers.add(timer);
+    }
+  );
 
-    return () => {
-      active.current = false;
-      requestId.current++;
+  return () => {
+    active.current = false;
 
-      timers.forEach((timer) => clearTimeout(timer));
-      subscription.unsubscribe();
-    };
-  }, [loadSession]);
+    invalidateRequests();
+
+    timers.forEach((timer) => clearTimeout(timer));
+    timers.clear();
+
+    subscription.unsubscribe();
+  };
+  }, [loadSession, invalidateRequests]);
 
   async function signIn(
     email: string,
