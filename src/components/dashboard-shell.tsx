@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { router } from 'expo-router';
 import type { Href } from 'expo-router';
+
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +13,16 @@ import {
 
 import { useAuth } from '@/contexts/auth-context';
 
+import {
+  BARBER_COLORS as COLORS,
+  LAYOUT,
+  RADIUS,
+} from '@/constants/barber-theme';
+
+import {
+  useResponsive,
+} from '@/hooks/use-responsive';
+
 interface DashboardProps {
   title: string;
   description: string;
@@ -18,65 +30,149 @@ interface DashboardProps {
   routes?: Record<string, Href>;
 }
 
-const GOLD = '#C8A45D';
-const DARK = '#0B0B0B';
-const LIGHT = '#F3EFE7';
-
 export default function DashboardShell({
   title,
   description,
   items,
   routes = {},
 }: DashboardProps) {
+
   const { profile, signOut } = useAuth();
 
+  const responsive = useResponsive();
+
   const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+
+  const [submitting, setSubmitting] =
+    useState(false);
+
+  const logoutLock = useRef(false);
 
   async function handleLogout() {
+
+    if (logoutLock.current) return;
+
+    logoutLock.current = true;
+
     setSubmitting(true);
     setError('');
 
     try {
+
       await signOut();
+
       router.replace('/login');
+
     } catch {
+
       setError('Não foi possível sair da conta.');
+
     } finally {
+
+      logoutLock.current = false;
+
       setSubmitting(false);
+
     }
+
   }
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.header}>
-        <Pressable onPress={() => router.push('/')}>
-          <Text style={styles.logo}>
-            BARBER<Text style={styles.gold}>.</Text>
-          </Text>
-        </Pressable>
 
-        <Pressable
-          onPress={handleLogout}
-          disabled={submitting}
-        >
-          <Text style={styles.logout}>
-            {submitting
-              ? 'SAINDO...'
-              : 'SAIR DA CONTA'}
-          </Text>
-        </Pressable>
+      <View style={styles.header}>
+
+        <View style={[
+          styles.headerContent,
+          {
+            paddingHorizontal:
+              responsive.horizontalPadding,
+          },
+        ]}>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ir para o início do site"
+            style={styles.headerAction}
+            onPress={() => router.push('/')}
+          >
+
+            <Text style={[
+              styles.logo,
+              {
+                fontSize:
+                  responsive.isMobile ? 22 : 25,
+              },
+            ]}>
+              BARBER<Text style={styles.gold}>.</Text>
+            </Text>
+
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Sair da conta"
+            accessibilityState={{
+              disabled: submitting,
+              busy: submitting,
+            }}
+            disabled={submitting}
+            onPress={handleLogout}
+            style={({ pressed }) => [
+              styles.headerAction,
+              pressed && styles.pressed,
+              submitting && styles.disabled,
+            ]}
+          >
+
+            {submitting ? (
+
+              <ActivityIndicator
+                color={COLORS.gold}
+              />
+
+            ) : (
+
+              <Text style={styles.logout}>
+                SAIR DA CONTA
+              </Text>
+
+            )}
+
+          </Pressable>
+
+        </View>
+
       </View>
 
-      <View style={styles.content}>
+      <View style={[
+        styles.content,
+        {
+          paddingHorizontal:
+            responsive.horizontalPadding,
+
+          paddingVertical:
+            responsive.isMobile ? 28 : 48,
+        },
+      ]}>
+
         <Text style={styles.eyebrow}>
           {title.toUpperCase()}
         </Text>
 
-        <Text style={styles.title}>
+        <Text
+          accessibilityRole="header"
+          style={[
+            styles.title,
+            {
+              fontSize: responsive.titleSize,
+            },
+          ]}
+        >
           Olá, {profile?.full_name || 'usuário'}!
         </Text>
 
@@ -84,63 +180,125 @@ export default function DashboardShell({
           {description}
         </Text>
 
-        {error ? (
-          <Text style={styles.error}>{error}</Text>
-        ) : null}
+        {!!error && (
 
-        <View style={styles.grid}>
-  {items.map((item) => {
-    const route = routes[item];
+          <Text
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={styles.error}
+          >
+            {error}
+          </Text>
 
-    return (
-      <Pressable
-        key={item}
-        disabled={!route}
-        onPress={() => {
-          if (route) router.push(route);
-        }}
-        style={({ pressed }) => [
-          styles.card,
-          route && { borderColor: GOLD },
-          pressed && { opacity: 0.8 },
-        ]}
-      >
-        <Text style={styles.cardTitle}>
-          {item}
-        </Text>
+        )}
 
-        <Text
-          style={[
-            styles.cardDescription,
-            route && { color: GOLD },
-          ]}
-        >
-          {route
-            ? 'Acessar módulo →'
-            : 'Em desenvolvimento'}
-        </Text>
-      </Pressable>
-    );
-  })}
-</View>
+        <View style={[
+          styles.grid,
+          { gap: responsive.gap },
+        ]}>
+
+          {items.map(item => {
+
+            const route = routes[item];
+
+            return (
+
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                accessibilityLabel={item}
+                accessibilityHint={
+                  route
+                    ? 'Abre o módulo selecionado'
+                    : 'Módulo indisponível'
+                }
+                accessibilityState={{
+                  disabled: !route,
+                }}
+                disabled={!route}
+                onPress={() => {
+                  if (route) router.push(route);
+                }}
+                style={({ pressed }) => [
+                  styles.card,
+                  {
+                    width: responsive.cardWidth,
+
+                    padding:
+                      responsive.isMobile
+                        ? 18
+                        : 24,
+
+                    minHeight:
+                      responsive.isMobile
+                        ? 105
+                        : 130,
+                  },
+
+                  route && styles.availableCard,
+
+                  !route && styles.disabled,
+
+                  pressed && styles.pressed,
+                ]}
+              >
+
+                <Text style={styles.cardTitle}>
+                  {item}
+                </Text>
+
+                <Text style={[
+                  styles.cardDescription,
+                  route && styles.gold,
+                ]}>
+
+                  {route
+                    ? 'Acessar módulo →'
+                    : 'Em desenvolvimento'}
+
+                </Text>
+
+              </Pressable>
+
+            );
+
+          })}
+
+        </View>
 
         <Pressable
-          style={styles.homeButton}
+          accessibilityRole="button"
+          accessibilityLabel="Voltar ao site"
           onPress={() => router.push('/')}
+          style={({ pressed }) => [
+            styles.homeButton,
+
+            responsive.isMobile && {
+              alignSelf: 'stretch',
+            },
+
+            pressed && styles.pressed,
+          ]}
         >
+
           <Text style={styles.homeButtonText}>
             VOLTAR AO SITE
           </Text>
+
         </Pressable>
+
       </View>
+
     </ScrollView>
   );
+
 }
 
 const styles = StyleSheet.create({
+
   container: {
     flex: 1,
-    backgroundColor: DARK,
+    backgroundColor: COLORS.dark,
   },
 
   scrollContent: {
@@ -148,57 +306,66 @@ const styles = StyleSheet.create({
   },
 
   header: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+
+  headerContent: {
+    width: '100%',
+    maxWidth: LAYOUT.maxContentWidth + 64,
+    alignSelf: 'center',
     minHeight: 76,
-    paddingHorizontal: 25,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#292929',
+    gap: 8,
+  },
+
+  headerAction: {
+    minHeight: LAYOUT.minTouchSize,
+    minWidth: LAYOUT.minTouchSize,
+    justifyContent: 'center',
   },
 
   logo: {
-    color: LIGHT,
-    fontSize: 25,
+    color: COLORS.light,
     fontWeight: '900',
     letterSpacing: 3,
   },
 
   gold: {
-    color: GOLD,
+    color: COLORS.gold,
   },
 
   logout: {
-    color: GOLD,
+    color: COLORS.gold,
     fontSize: 12,
     fontWeight: '700',
   },
 
   content: {
     width: '100%',
-    maxWidth: 1200,
+    maxWidth: LAYOUT.maxContentWidth + 64,
     alignSelf: 'center',
-    padding: 25,
-    paddingVertical: 50,
   },
 
   eyebrow: {
-    color: GOLD,
+    color: COLORS.gold,
     fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 3,
+    letterSpacing: 2,
     marginBottom: 15,
   },
 
   title: {
-    color: LIGHT,
-    fontSize: 34,
+    color: COLORS.light,
     fontWeight: '800',
     marginBottom: 12,
   },
 
   description: {
-    color: '#AAAAAA',
+    color: COLORS.muted,
     fontSize: 15,
     lineHeight: 23,
   },
@@ -206,51 +373,67 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 16,
-    marginTop: 35,
+    marginTop: 28,
   },
 
   card: {
-    flexGrow: 1,
-    flexBasis: 240,
-    minHeight: 130,
-    backgroundColor: '#171717',
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: '#303030',
-    borderRadius: 8,
-    padding: 24,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
     justifyContent: 'center',
   },
 
+  availableCard: {
+    borderColor: COLORS.gold,
+  },
+
   cardTitle: {
-    color: LIGHT,
-    fontSize: 19,
+    color: COLORS.light,
+    fontSize: 18,
     fontWeight: '700',
   },
 
   cardDescription: {
-    color: '#888888',
+    color: COLORS.muted,
     fontSize: 13,
+    lineHeight: 20,
     marginTop: 10,
   },
 
   homeButton: {
     alignSelf: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: LAYOUT.minTouchSize,
     borderWidth: 1,
-    borderColor: GOLD,
-    padding: 15,
-    borderRadius: 5,
-    marginTop: 35,
+    borderColor: COLORS.gold,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: RADIUS.sm,
+    marginTop: 28,
   },
 
   homeButtonText: {
-    color: GOLD,
+    color: COLORS.gold,
     fontWeight: '700',
     fontSize: 12,
+    textAlign: 'center',
+  },
+
+  pressed: {
+    opacity: 0.75,
+  },
+
+  disabled: {
+    opacity: 0.5,
   },
 
   error: {
-    color: '#F87171',
+    color: COLORS.red,
+    fontSize: 14,
+    lineHeight: 21,
     marginTop: 15,
   },
+
 });
