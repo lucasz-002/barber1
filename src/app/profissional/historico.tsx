@@ -53,7 +53,7 @@ const CARD = '#171717';
 const LIGHT = '#F3EFE7';
 const MUTED = '#AAAAAA';
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 20;
 
 type StatusFilter =
   ProfessionalHistoryStatus | 'all';
@@ -967,7 +967,7 @@ export default function ProfessionalHistoryScreen() {
       }
 
       let active = true;
-
+      let returningToFirstPage = false;
       void reloadKey;
 
       const timer = setTimeout(async () => {
@@ -1017,15 +1017,12 @@ export default function ProfessionalHistoryScreen() {
           // Se a página deixou de existir,
           // voltar para a primeira página.
 
-          if (
-            items.length === 0 &&
-            page > 0
-          ) {
-
+          if (items.length === 0 && page > 0) {
+            returningToFirstPage = true;
+            setAppointments([]);
+            setTotalCount(0);
             setPage(0);
-
             return;
-
           }
 
           setAppointments(items);
@@ -1051,12 +1048,10 @@ export default function ProfessionalHistoryScreen() {
           );
 
         } finally {
-
-          if (active) {
-            setLoading(false);
-          }
-
+        if (active && !returningToFirstPage) {
+          setLoading(false);
         }
+      }
 
       }, 0);
 
@@ -1108,44 +1103,46 @@ export default function ProfessionalHistoryScreen() {
   }
 
   function applyFilters() {
+  try {
+    validatePeriod(
+      startDate,
+      endDate,
+      timezone
+    );
 
-    try {
+    setValidationError('');
 
-      validatePeriod(
-        startDate,
-        endDate,
-        timezone
-      );
+    const normalizedSearch = search.trim();
 
-      setValidationError('');
-
-      setSelectedAppointment(null);
-
-      setPage(0);
-
-      setLoading(true);
-
-      setAppliedFilters({
-
-        startDate,
-
-        endDate,
-
-        status,
-
-        search: search.trim(),
-
-      });
-
-    } catch (err) {
-
-      setValidationError(
-        getErrorMessage(err)
-      );
-
+    if (
+      appliedFilters &&
+      appliedFilters.startDate === startDate &&
+      appliedFilters.endDate === endDate &&
+      appliedFilters.status === status &&
+      appliedFilters.search === normalizedSearch &&
+      page === 0
+    ) {
+      return;
     }
 
+    setSelectedAppointment(null);
+    setPage(0);
+    setLoading(true);
+    setError('');
+
+    setAppliedFilters({
+      startDate,
+      endDate,
+      status,
+      search: normalizedSearch,
+    });
+
+  } catch (err) {
+    setValidationError(
+      getErrorMessage(err)
+    );
   }
+}
 
   function clearFilters() {
 
@@ -2467,10 +2464,12 @@ const styles = StyleSheet.create({
   },
 
   paginationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexWrap: 'wrap',
+  gap: 14,
+},
 
   pageButton: {
     borderWidth: 1,
@@ -2478,6 +2477,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   pageText: {

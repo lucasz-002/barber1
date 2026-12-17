@@ -9,6 +9,7 @@ import {
 } from '@/types/appointment';
 import {
   useCallback,
+  useMemo,
   useState,
 } from 'react';
 
@@ -44,6 +45,8 @@ const DARK = '#0B0B0B';
 const CARD = '#171717';
 const LIGHT = '#F3EFE7';
 const MUTED = '#AAAAAA';
+
+const PAGE_SIZE = 20;
 
 const STATUSES: AppointmentStatus[] = [
   'confirmed',
@@ -85,7 +88,6 @@ export default function AdminAppointmentsScreen() {
   const { width } = useWindowDimensions();
 
   const isWide = width >= 850;
-
   const [appointments, setAppointments] =
     useState<AdminAppointment[]>([]);
 
@@ -115,7 +117,7 @@ export default function AdminAppointmentsScreen() {
 
   const [search, setSearch] =
     useState('');
-
+  const [page, setPage] = useState(0);
   const [selectedAppointment, setSelectedAppointment] =
     useState<AdminAppointment | null>(null);
 
@@ -227,14 +229,6 @@ export default function AdminAppointmentsScreen() {
       .toFormat("dd/MM/yyyy 'às' HH:mm");
   }
 
-  function getAppointmentDate(value: string) {
-    return DateTime.fromISO(value, {
-      setZone: true,
-    })
-      .setZone(timezone)
-      .toFormat('yyyy-MM-dd');
-  }
-
   function formatDay(value: string) {
     return DateTime.fromISO(value, {
       zone: timezone,
@@ -266,7 +260,9 @@ export default function AdminAppointmentsScreen() {
     setSelectedAppointment(null);
     setSelectedDate(
       next.toFormat('yyyy-MM-dd')
+      
     );
+    setPage(0);
   }
 
   function goToToday() {
@@ -280,6 +276,7 @@ export default function AdminAppointmentsScreen() {
     setSelectedAppointment(null);
     setSelectedDate(today);
     setReloadKey((value) => value + 1);
+    setPage(0);
   }
 
   function changeView(mode: AgendaView) {
@@ -288,12 +285,14 @@ export default function AdminAppointmentsScreen() {
     setLoading(true);
     setSelectedAppointment(null);
     setViewMode(mode);
+    setPage(0);
   }
 
   function refreshAgenda() {
     setLoading(true);
     setSelectedAppointment(null);
     setReloadKey((value) => value + 1);
+    setPage(0);
   }
 
   function clearFilters() {
@@ -301,7 +300,32 @@ export default function AdminAppointmentsScreen() {
     setCategoryId('all');
     setStatus('all');
     setSearch('');
+    setPage(0);
   }
+
+  
+function changeSearch(value: string) {
+  setSearch(value);
+  setPage(0);
+}
+
+function changeProfessional(value: string) {
+  setProfessionalId(value);
+  setPage(0);
+}
+
+function changeCategory(value: string) {
+  setCategoryId(value);
+  setPage(0);
+}
+
+function changeStatus(
+  value: AppointmentStatus | 'all'
+) {
+  setStatus(value);
+  setPage(0);
+}
+
 
     function handleAppointmentUpdated(
     updated: Appointment
@@ -332,7 +356,9 @@ export default function AdminAppointmentsScreen() {
     }
 
 
-  const professionals = Array.from(
+  
+const professionals = useMemo(() => {
+  return Array.from(
     new Map(
       appointments.map((item) => [
         item.professional_id,
@@ -345,8 +371,10 @@ export default function AdminAppointmentsScreen() {
   ).sort((a, b) =>
     a.name.localeCompare(b.name, 'pt-BR')
   );
+}, [appointments]);
 
-  const categories = Array.from(
+const categories = useMemo(() => {
+  return Array.from(
     new Map(
       appointments.map((item) => [
         item.category_id,
@@ -359,11 +387,42 @@ export default function AdminAppointmentsScreen() {
   ).sort((a, b) =>
     a.name.localeCompare(b.name, 'pt-BR')
   );
+}, [appointments]);
+
+const searchableAppointments = useMemo(() => {
+  return appointments.map((item) => ({
+    appointment: item,
+
+    searchableText: normalizeText(
+      [
+        item.client_name,
+        item.client_phone ?? '',
+        item.service_name,
+        item.professional_name,
+      ].join(' ')
+    ),
+
+    phoneDigits: (item.client_phone ?? '')
+      .replace(/\D/g, ''),
+  }));
+}, [appointments]);
+
+const filteredAppointments = useMemo(() => {
 
   const searchTerm = normalizeText(search);
 
-  const filteredAppointments =
-    appointments.filter((item) => {
+  const phoneSearch =
+    searchTerm.replace(/\D/g, '');
+
+  const isPhoneSearch =
+    phoneSearch.length > 0 &&
+    /^[\d\s()+.-]+$/.test(searchTerm);
+
+  return searchableAppointments
+
+    .filter((entry) => {
+
+      const item = entry.appointment;
 
       const matchesProfessional =
         professionalId === 'all' ||
@@ -377,28 +436,13 @@ export default function AdminAppointmentsScreen() {
         status === 'all' ||
         item.status === status;
 
-      const searchableText = normalizeText(
-        [
-          item.client_name,
-          item.client_phone ?? '',
-          item.service_name,
-          item.professional_name,
-        ].join(' ')
-      );
-
-      const phoneSearch =
-        searchTerm.replace(/\D/g, '');
-
       const matchesPhone =
-        phoneSearch.length > 0 &&
-        /^[\d\s()+.-]+$/.test(searchTerm) &&
-        (item.client_phone ?? '')
-          .replace(/\D/g, '')
-          .includes(phoneSearch);
+        isPhoneSearch &&
+        entry.phoneDigits.includes(phoneSearch);
 
       const matchesSearch =
         !searchTerm ||
-        searchableText.includes(searchTerm) ||
+        entry.searchableText.includes(searchTerm) ||
         matchesPhone;
 
       return (
@@ -407,50 +451,82 @@ export default function AdminAppointmentsScreen() {
         matchesStatus &&
         matchesSearch
       );
-    });
 
-  const totalAppointments =
-    filteredAppointments.length;
+    })
 
-  const confirmedCount =
-    filteredAppointments.filter(
-      (item) => item.status === 'confirmed'
-    ).length;
+    .map((entry) => entry.appointment);
 
-  const inProgressCount =
-    filteredAppointments.filter(
-      (item) => item.status === 'in_progress'
-    ).length;
+}, [
+  searchableAppointments,
+  professionalId,
+  categoryId,
+  status,
+  search,
+]);
 
-  const completedCount =
-    filteredAppointments.filter(
-      (item) => item.status === 'completed'
-    ).length;
+const summary = useMemo(() => {
 
-  const cancelledCount =
-    filteredAppointments.filter(
-      (item) => item.status === 'cancelled'
-    ).length;
+  const result = {
+    totalAppointments: filteredAppointments.length,
+    confirmedCount: 0,
+    inProgressCount: 0,
+    completedCount: 0,
+    cancelledCount: 0,
+    noShowCount: 0,
+    expectedRevenue: 0,
+  };
 
-  const noShowCount =
-    filteredAppointments.filter(
-      (item) => item.status === 'no_show'
-    ).length;
+  for (const item of filteredAppointments) {
 
-  const expectedRevenue =
-    filteredAppointments
-      .filter((item) =>
-        item.status === 'confirmed' ||
-        item.status === 'in_progress' ||
-        item.status === 'completed'
-      )
-      .reduce(
-        (total, item) =>
-          total + Number(item.service_price),
-        0
-      );
+    switch (item.status) {
 
-  const stats = [
+      case 'confirmed':
+        result.confirmedCount++;
+        break;
+
+      case 'in_progress':
+        result.inProgressCount++;
+        break;
+
+      case 'completed':
+        result.completedCount++;
+        break;
+
+      case 'cancelled':
+        result.cancelledCount++;
+        break;
+
+      case 'no_show':
+        result.noShowCount++;
+        break;
+
+    }
+
+    if (
+      item.status === 'confirmed' ||
+      item.status === 'in_progress' ||
+      item.status === 'completed'
+    ) {
+      result.expectedRevenue +=
+        Number(item.service_price);
+    }
+
+  }
+
+  return result;
+
+}, [filteredAppointments]);
+
+const {
+  totalAppointments,
+  confirmedCount,
+  inProgressCount,
+  completedCount,
+  cancelledCount,
+  noShowCount,
+  expectedRevenue,
+} = summary;
+    const stats = [
     {
       label: 'Agendamentos',
       value: String(totalAppointments),
@@ -488,24 +564,56 @@ export default function AdminAppointmentsScreen() {
     },
   ];
 
-  const groupedAppointments = Array.from(
-    filteredAppointments.reduce(
-      (groups, item) => {
-        const day = getAppointmentDate(
-          item.starts_at
-        );
+  
+const totalPages = Math.max(
+  1,
+  Math.ceil(
+    filteredAppointments.length / PAGE_SIZE
+  )
+);
 
-        const current = groups.get(day) ?? [];
+const currentPage = Math.min(
+  page,
+  totalPages - 1
+);
 
-        current.push(item);
+const pageStart = currentPage * PAGE_SIZE;
 
-        groups.set(day, current);
+const paginatedAppointments = useMemo(() => {
 
-        return groups;
-      },
-      new Map<string, AdminAppointment[]>()
-    ).entries()
+  return filteredAppointments.slice(
+    pageStart,
+    pageStart + PAGE_SIZE
   );
+
+}, [filteredAppointments, pageStart]);
+
+const groupedAppointments = useMemo(() => {
+
+  const groups =
+    new Map<string, AdminAppointment[]>();
+
+  for (const item of paginatedAppointments) {
+
+    const day = DateTime.fromISO(
+      item.starts_at,
+      { setZone: true }
+    )
+      .setZone(timezone)
+      .toFormat('yyyy-MM-dd');
+
+    const current = groups.get(day) ?? [];
+
+    current.push(item);
+
+    groups.set(day, current);
+
+  }
+
+  return Array.from(groups.entries());
+
+}, [paginatedAppointments, timezone]);
+
 
   const filtersActive =
     professionalId !== 'all' ||
@@ -769,7 +877,7 @@ export default function AdminAppointmentsScreen() {
                 <TextInput
                   style={styles.input}
                   value={search}
-                  onChangeText={setSearch}
+                  onChangeText={changeSearch}
                   placeholder="Nome, telefone ou serviço..."
                   placeholderTextColor="#777777"
                 />
@@ -786,7 +894,7 @@ export default function AdminAppointmentsScreen() {
                         styles.selected,
                     ]}
                     onPress={() =>
-                      setProfessionalId('all')
+                      changeProfessional('all')
                     }
                   >
                     <Text style={styles.chipText}>
@@ -803,7 +911,7 @@ export default function AdminAppointmentsScreen() {
                           styles.selected,
                       ]}
                       onPress={() =>
-                        setProfessionalId(item.id)
+                        changeProfessional(item.id)
                       }
                     >
                       <Text style={styles.chipText}>
@@ -825,7 +933,7 @@ export default function AdminAppointmentsScreen() {
                         styles.selected,
                     ]}
                     onPress={() =>
-                      setCategoryId('all')
+                      changeCategory('all')
                     }
                   >
                     <Text style={styles.chipText}>
@@ -842,7 +950,7 @@ export default function AdminAppointmentsScreen() {
                           styles.selected,
                       ]}
                       onPress={() =>
-                        setCategoryId(item.id)
+                        changeCategory(item.id)
                       }
                     >
                       <Text style={styles.chipText}>
@@ -863,7 +971,7 @@ export default function AdminAppointmentsScreen() {
                       status === 'all' &&
                         styles.selected,
                     ]}
-                    onPress={() => setStatus('all')}
+                    onPress={() => changeStatus('all')}
                   >
                     <Text style={styles.chipText}>
                       Todos
@@ -878,7 +986,7 @@ export default function AdminAppointmentsScreen() {
                         status === item &&
                           styles.selected,
                       ]}
-                      onPress={() => setStatus(item)}
+                      onPress={() => changeStatus(item)}
                     >
                       <Text
                         style={[
@@ -898,8 +1006,81 @@ export default function AdminAppointmentsScreen() {
                 </View>
               </View>
 
-              {/* LISTAGEM */}
+          {/* LISTAGEM */}
+            {totalPages > 1 && (
 
+              <View style={styles.pagination}>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Página anterior"
+                  disabled={currentPage === 0}
+                  accessibilityState={{
+                    disabled: currentPage === 0,
+                  }}
+                  style={[
+                    styles.secondaryButton,
+                    styles.paginationButton,
+                    currentPage === 0 && styles.disabled,
+                  ]}
+                  onPress={() =>
+                    setPage(Math.max(0, currentPage - 1))
+                  }
+                >
+                  <Text style={styles.link}>
+                    ← ANTERIOR
+                  </Text>
+                </Pressable>
+
+                <View style={styles.paginationInfo}>
+
+                  <Text style={styles.pageIndicator}>
+                    Página {currentPage + 1} de {totalPages}
+                  </Text>
+
+                  <Text style={styles.description}>
+                    {pageStart + 1}
+                    {' – '}
+                    {Math.min(
+                      pageStart + PAGE_SIZE,
+                      filteredAppointments.length
+                    )}
+                    {' de '}
+                    {filteredAppointments.length}
+                  </Text>
+
+                </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Próxima página"
+                  disabled={currentPage >= totalPages - 1}
+                  accessibilityState={{
+                    disabled: currentPage >= totalPages - 1,
+                  }}
+                  style={[
+                    styles.secondaryButton,
+                    styles.paginationButton,
+                    currentPage >= totalPages - 1 &&
+                      styles.disabled,
+                  ]}
+                  onPress={() =>
+                    setPage(
+                      Math.min(
+                        totalPages - 1,
+                        currentPage + 1
+                      )
+                    )
+                  }
+                >
+                  <Text style={styles.link}>
+                    PRÓXIMA →
+                  </Text>
+                </Pressable>
+
+              </View>
+
+            )}
               <View style={styles.between}>
                 <Text style={styles.sectionTitle}>
                   Atendimentos
@@ -1645,4 +1826,37 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
+
+
+pagination: {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  backgroundColor: CARD,
+  borderWidth: 1,
+  borderColor: '#333333',
+  borderRadius: 8,
+  padding: 14,
+  gap: 12,
+},
+
+paginationButton: {
+  minHeight: 48,
+  minWidth: 100,
+  flexGrow: 1,
+},
+
+paginationInfo: {
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 4,
+},
+
+pageIndicator: {
+  color: LIGHT,
+  fontSize: 13,
+  fontWeight: '700',
+},
+
 });

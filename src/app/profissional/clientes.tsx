@@ -43,7 +43,7 @@ const CARD = '#171717';
 const LIGHT = '#F3EFE7';
 const MUTED = '#AAAAAA';
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 20;
 
 const SORT_OPTIONS: {
   value: CustomerSort;
@@ -196,50 +196,50 @@ function CustomerHistory({
 
   const [reloadKey, setReloadKey] = useState(0);
 
-  useEffect(() => {
+useEffect(() => {
+  let active = true;
+  let returningToFirstPage = false;
 
-    let active = true;
+  void reloadKey;
 
-    void reloadKey;
+  getProfessionalCustomerHistory(
+    customer.customer_id,
+    PAGE_SIZE,
+    page * PAGE_SIZE
+  )
+    .then(data => {
+      if (!active) return;
 
-    getProfessionalCustomerHistory(
-      customer.customer_id,
-      PAGE_SIZE,
-      page * PAGE_SIZE
-    )
-      .then(data => {
-
-        if (!active) return;
-
-        if (data.length === 0 && page > 0) {
-          setPage(0);
-          return;
-        }
-
-        setItems(data);
-        setTotal(data[0]?.total_count ?? 0);
-        setError('');
-
-      })
-      .catch(err => {
-
-        if (!active) return;
-
+      if (data.length === 0 && page > 0) {
+        returningToFirstPage = true;
         setItems([]);
-        setError(getErrorMessage(err));
+        setTotal(0);
+        setPage(0);
+        return;
+      }
 
-      })
-      .finally(() => {
+      setItems(data);
+      setTotal(data[0]?.total_count ?? 0);
+      setError('');
+    })
+    .catch(err => {
+      if (!active) return;
 
-        if (active) setLoading(false);
+      setItems([]);
+      setTotal(0);
+      setError(getErrorMessage(err));
+    })
+    .finally(() => {
+      if (active && !returningToFirstPage) {
+        setLoading(false);
+      }
+    });
 
-      });
+  return () => {
+    active = false;
+  };
 
-    return () => {
-      active = false;
-    };
-
-  }, [customer.customer_id, page, reloadKey]);
+}, [customer.customer_id, page, reloadKey]);
 
   return (
     <View style={styles.modalContent}>
@@ -407,7 +407,6 @@ export default function ProfessionalCustomersScreen() {
     useCallback(() => {
 
       let active = true;
-
       void reloadKey;
 
       const timer = setTimeout(async () => {
@@ -480,11 +479,20 @@ export default function ProfessionalCustomersScreen() {
   }
 
   function applySearch() {
-    setLoading(true);
-    setPage(0);
-    setAppliedSearch(search.trim());
-    setReloadKey(value => value + 1);
+  const normalizedSearch = search.trim();
+
+  if (
+    normalizedSearch === appliedSearch &&
+    page === 0
+  ) {
+    return;
   }
+
+  setLoading(true);
+  setError('');
+  setPage(0);
+  setAppliedSearch(normalizedSearch);
+}
 
   function clearFilters() {
     setSearch('');
@@ -739,7 +747,7 @@ export default function ProfessionalCustomersScreen() {
 
               <ActionButton
                 label="TENTAR NOVAMENTE"
-                onPress={refresh}
+                onPress={refresh} 
               />
 
             </View>
