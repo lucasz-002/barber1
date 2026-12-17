@@ -346,6 +346,17 @@ export default function HomeScreen() {
           <Text style={styles.footerText}>
             Cuidado, qualidade e estilo em um só lugar.
           </Text>
+
+          <Pressable
+            accessibilityRole="link"
+            style={styles.privacyButton}
+            onPress={() => router.push('./privacidade')}
+          >
+            <Text style={styles.privacyLink}>
+              Política de privacidade
+            </Text>
+          </Pressable>
+
           <View style={styles.footerLine} />
           <Text style={styles.copyright}>
             © {new Date().getFullYear()} {establishment.business_name}. Todos os direitos reservados.
@@ -664,4 +675,18 @@ const styles = StyleSheet.create({
     fontSize: 10,
     textAlign: "center",
   },
+
+  privacyButton: {
+  minHeight: 48,
+  marginTop: 12,
+  justifyContent: 'center',
+  alignItems: 'center',
+},
+
+privacyLink: {
+  color: GOLD,
+  fontSize: 13,
+  fontWeight: '600',
+  textDecorationLine: 'underline',
+},
 });

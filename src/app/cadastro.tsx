@@ -328,6 +328,25 @@ export default function CadastroScreen() {
                 <Text style={styles.error}>{error}</Text>
               ) : null}
 
+              <View style={styles.privacyNotice}>
+                <Text style={styles.privacyText}>
+                  Seus dados pessoais serão tratados para a
+                  criação da conta, realização de agendamentos
+                  e prestação dos serviços.
+                </Text>
+
+                <Pressable
+                  accessibilityRole="link"
+                  disabled={submitting}
+                  style={styles.privacyButton}
+                  onPress={() => router.push('./privacidade')}
+                >
+                  <Text style={styles.privacyLink}>
+                    Consulte nossa Política de Privacidade.
+                  </Text>
+                </Pressable>
+              </View>
+
               <Pressable
                 style={[
                   styles.button,
@@ -530,4 +549,32 @@ const styles = StyleSheet.create({
     fontSize: 12,
     padding: 25,
   },
+
+privacyNotice: {
+  marginTop: 24,
+  padding: 14,
+  backgroundColor: '#101010',
+  borderWidth: 1,
+  borderColor: '#353535',
+  borderRadius: 5,
+},
+
+privacyText: {
+  color: '#AAAAAA',
+  fontSize: 12,
+  lineHeight: 20,
+},
+
+privacyButton: {
+  minHeight: 48,
+  justifyContent: 'center',
+},
+
+privacyLink: {
+  color: GOLD,
+  fontSize: 12,
+  fontWeight: '600',
+  lineHeight: 20,
+  textDecorationLine: 'underline',
+},
 });
